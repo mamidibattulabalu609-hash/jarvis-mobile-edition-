@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -5,9 +6,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#000000">
 
-    <title>JARVIS - AI Assistant</title>
+    <title>JARVIS - Personal AI Assistant</title>
 
-    <link rel="stylesheet" href="./style.css?v=3">
+    <link rel="stylesheet" href="./style.css?v=4">
 </head>
 
 <body>
@@ -15,7 +16,7 @@
     <header>
         <h1>JARVIS</h1>
         <p>PERSONAL AI ASSISTANT</p>
-        <span class="system-label" id="system-label">● SYSTEM STARTING</span>
+        <span id="system-label">● SYSTEM STARTING</span>
     </header>
 
     <!-- ARC REACTOR -->
@@ -24,6 +25,7 @@
             <div class="ring r1"></div>
             <div class="ring r2"></div>
             <div class="ring r3"></div>
+
             <div class="center">
                 <span>J</span>
             </div>
@@ -63,12 +65,12 @@
 
         <div class="chat" id="chat" aria-live="polite">
             <div class="msg ai">
-                JARVIS: Systems initializing...
+                JARVIS: Initializing systems...
             </div>
         </div>
     </section>
 
-    <!-- INPUT -->
+    <!-- MESSAGE INPUT -->
     <section class="input-area">
         <input
             type="text"
@@ -93,7 +95,7 @@
         <input
             type="file"
             id="img-input"
-            accept="image/*"
+            accept="image/jpeg,image/png,image/webp"
             capture="environment"
             hidden
         >
@@ -114,6 +116,7 @@
     <!-- API SETTINGS -->
     <dialog id="api-dialog">
         <div class="dialog-content">
+
             <h2>JARVIS CONFIGURATION</h2>
 
             <p>Enter your Gemini API key to connect JARVIS.</p>
@@ -127,14 +130,19 @@
 
             <p id="key-status">API connection required.</p>
 
-            <button id="save-key" type="button">CONNECT</button>
+            <button id="save-key" type="button">
+                CONNECT
+            </button>
 
-            <button id="close-settings" type="button">CLOSE</button>
+            <button id="close-settings" type="button">
+                CLOSE
+            </button>
 
             <p class="security-note">
-                Your API key stays in memory and is not saved
+                Your API key is kept in memory and is not saved
                 in browser storage. Enter it again after reopening.
             </p>
+
         </div>
     </dialog>
 
@@ -143,7 +151,7 @@
         <p>ALL SYSTEMS OPERATIONAL</p>
     </footer>
 
-    <script src="./script.js?v=3"></script>
+    <script src="./script.js?v=4"></script>
 
 </body>
 </html>
