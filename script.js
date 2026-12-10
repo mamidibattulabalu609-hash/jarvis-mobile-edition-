@@ -1,3 +1,4 @@
+
 "use strict";
 
 /* ==========================================
@@ -7,7 +8,7 @@
 ========================================== */
 
 const CONFIG = {
-  MODEL: "gemini-3.5-flash",
+  MODEL: "gemini-3.5-flash-lite",
   API_URL: "https://generativelanguage.googleapis.com/v1beta/models/",
   MAX_HISTORY: 12,
   TIMEOUT: 45000
@@ -53,7 +54,6 @@ const MEMORY_KEY = "jarvis_chat_history";
 
 /* ==========================================
    API KEY SYSTEM
-   KEY IS NEVER SAVED TO LOCAL STORAGE
 ========================================== */
 
 function requestAPIKey() {
@@ -117,7 +117,6 @@ function addMessage(text, type = "ai") {
     (type === "user" ? "YOU: " : "JARVIS: ") + text;
 
   chat.appendChild(message);
-
   chat.scrollTop = chat.scrollHeight;
 
   return message;
@@ -160,6 +159,7 @@ function loadMemory() {
   } catch (error) {
     history = [];
     updateStatus(memoryStatus, "ERROR", false);
+    console.error("Memory error:", error);
   }
 }
 
@@ -185,9 +185,7 @@ function saveMemory() {
 ========================================== */
 
 function speak(text) {
-  if (!("speechSynthesis" in window)) {
-    return;
-  }
+  if (!("speechSynthesis" in window)) return;
 
   window.speechSynthesis.cancel();
 
@@ -215,9 +213,8 @@ async function askGemini(message, image = null) {
       text:
         "You are JARVIS, a helpful personal AI assistant. " +
         "Respond in clear, simple English. " +
-        "You can explain tasks, answer questions and suggest actions. " +
         "Never claim to have performed an action unless it was actually performed.\n\n" +
-        message
+        (message || "Analyze this image.")
     }
   ];
 
@@ -245,13 +242,10 @@ async function askGemini(message, image = null) {
       encodeURIComponent(apiKey),
       {
         method: "POST",
-
         headers: {
           "Content-Type": "application/json"
         },
-
         signal: controller.signal,
-
         body: JSON.stringify({
           contents: [
             ...history,
@@ -260,7 +254,6 @@ async function askGemini(message, image = null) {
               parts: parts
             }
           ],
-
           generationConfig: {
             temperature: 0.7,
             maxOutputTokens: 1024
@@ -277,10 +270,11 @@ async function askGemini(message, image = null) {
       );
     }
 
-    const answer = data.candidates?.[0]?.content?.parts
-      ?.map(part => part.text || "")
-      .join("")
-      .trim();
+    const answer =
+      data.candidates?.[0]?.content?.parts
+        ?.map(part => part.text || "")
+        .join("")
+        .trim();
 
     if (!answer) {
       throw new Error("Gemini returned an empty response.");
@@ -409,10 +403,10 @@ async function getWeather() {
 
   return (
     "Current weather: " + description +
-    ". Temperature: " + weather.temperature_2m + "°C." +
-    " Feels like: " + weather.apparent_temperature + "°C." +
-    " Humidity: " + weather.relative_humidity_2m + "%." +
-    " Wind speed: " + weather.wind_speed_10m + " km/h."
+    ". Temperature: " + weather.temperature_2m + " degrees Celsius." +
+    " Feels like: " + weather.apparent_temperature + " degrees." +
+    " Humidity: " + weather.relative_humidity_2m + " percent." +
+    " Wind speed: " + weather.wind_speed_10m + " kilometres per hour."
   );
 }
 
@@ -441,13 +435,8 @@ function setAlarm(command) {
     return "Please enter a valid alarm time.";
   }
 
-  if (period === "pm" && hours < 12) {
-    hours += 12;
-  }
-
-  if (period === "am" && hours === 12) {
-    hours = 0;
-  }
+  if (period === "pm" && hours < 12) hours += 12;
+  if (period === "am" && hours === 12) hours = 0;
 
   const now = new Date();
   const target = new Date();
@@ -458,9 +447,7 @@ function setAlarm(command) {
     target.setDate(target.getDate() + 1);
   }
 
-  if (alarmTimer) {
-    clearTimeout(alarmTimer);
-  }
+  if (alarmTimer) clearTimeout(alarmTimer);
 
   const delay = target.getTime() - now.getTime();
 
@@ -472,7 +459,7 @@ function setAlarm(command) {
   }, delay);
 
   return (
-    "Alarm successfully scheduled for " +
+    "Alarm scheduled for " +
     target.toLocaleTimeString("en-IN", {
       hour: "2-digit",
       minute: "2-digit",
@@ -490,7 +477,7 @@ function openWebsite(url, name) {
   const opened = window.open(url, "_blank");
 
   if (opened) {
-    return name + " opened successfully.";
+    return name + " opening.";
   }
 
   return "Browser blocked the new tab. Please allow pop-ups.";
@@ -583,11 +570,9 @@ async function executeAgentCommand(text) {
   // OPEN APPS
   const appResult = openApp(command);
 
-  if (appResult) {
-    return appResult;
-  }
+  if (appResult) return appResult;
 
-  // PLAY MUSIC
+  // MUSIC
   if (
     /\b(play music|play a song|open music)\b/.test(command)
   ) {
@@ -639,7 +624,7 @@ async function sendMessage(text, image = null) {
   );
 
   const loading = addMessage(
-    "Initializing response...",
+    "Processing request...",
     "ai"
   );
 
@@ -648,7 +633,6 @@ async function sendMessage(text, image = null) {
   try {
     let answer = null;
 
-    // AGENT COMMANDS
     if (agentMode && !image) {
       try {
         answer = await executeAgentCommand(text);
@@ -657,7 +641,6 @@ async function sendMessage(text, image = null) {
       }
     }
 
-    // GEMINI AI
     if (answer === null) {
       answer = await askGemini(text, image);
     }
@@ -698,7 +681,6 @@ form.addEventListener("submit", event => {
   if (!text) return;
 
   input.value = "";
-
   sendMessage(text);
 });
 
@@ -752,26 +734,19 @@ if (SpeechRecognition) {
   };
 
   recognition.onresult = event => {
-    const spokenText =
-      event.results[0][0].transcript;
+    const spokenText = event.results[0][0].transcript;
 
     input.value = spokenText;
-
     sendMessage(spokenText);
   };
 
   recognition.onerror = event => {
-    addMessage(
-      "Voice error: " + event.error,
-      "ai"
-    );
-
+    addMessage("Voice error: " + event.error, "ai");
     updateStatus(voiceStatus, "ERROR", false);
   };
 
   recognition.onend = () => {
     micBtn.textContent = "🎙 VOICE";
-
     updateStatus(voiceStatus, "READY", true);
   };
 
@@ -785,12 +760,7 @@ if (SpeechRecognition) {
 
 } else {
   micBtn.disabled = true;
-
-  updateStatus(
-    voiceStatus,
-    "UNSUPPORTED",
-    false
-  );
+  updateStatus(voiceStatus, "UNSUPPORTED", false);
 }
 
 /* ==========================================
@@ -866,7 +836,6 @@ clearBtn.addEventListener("click", () => {
   }
 
   history = [];
-
   chat.innerHTML = "";
 
   saveMemory();
@@ -900,14 +869,12 @@ settingsBtn.addEventListener("click", () => {
 });
 
 /* ==========================================
-   QUICK COMMAND BUTTONS
+   QUICK COMMANDS
 ========================================== */
 
 document.querySelectorAll("[data-command]").forEach(button => {
   button.addEventListener("click", () => {
-    const command = button.dataset.command;
-
-    sendMessage(command);
+    sendMessage(button.dataset.command);
   });
 });
 
@@ -929,10 +896,7 @@ function initializeJarvis() {
   updateStatus(agentStatus, "ACTIVE", true);
 
   if (!history.length) {
-    addMessage(
-      "JARVIS: Initializing systems...",
-      "ai"
-    );
+    addMessage("Initializing systems...", "ai");
   }
 
   requestAPIKey();
