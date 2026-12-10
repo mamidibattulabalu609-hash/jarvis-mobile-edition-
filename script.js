@@ -40,7 +40,7 @@ const voiceStatus = document.getElementById("voice-status");
 // ==============================================
 
 const CONFIG = {
-    MODEL: "gemini-2.5-flash",
+    MODEL: "gemini-3.6-flash",
 
     API_URL:
         "https://generativelanguage.googleapis.com/v1beta/models/",
