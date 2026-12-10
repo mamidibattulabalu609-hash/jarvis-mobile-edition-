@@ -1,157 +1,172 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#000000">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#00090b">
+  <title>JARVIS - AI Assistant</title>
 
-    <title>JARVIS - Personal AI Assistant</title>
+  <link rel="stylesheet" href="style.css">
 
-    <link rel="stylesheet" href="./style.css?v=4">
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
 
 <body>
 
-    <header>
-        <h1>JARVIS</h1>
-        <p>PERSONAL AI ASSISTANT</p>
-        <span id="system-label">● SYSTEM STARTING</span>
-    </header>
+<div class="app">
 
-    <!-- ARC REACTOR -->
-    <section class="core-container">
-        <div class="core">
-            <div class="ring r1"></div>
-            <div class="ring r2"></div>
-            <div class="ring r3"></div>
+  <!-- HEADER -->
+  <header class="header">
+    <div class="logo">
+      <h1>JARVIS</h1>
+      <p>PERSONAL AI ASSISTANT</p>
+    </div>
 
-            <div class="center">
-                <span>J</span>
-            </div>
-        </div>
+    <div class="core-status">
+      <span class="pulse"></span>
+      SYSTEM ONLINE
+    </div>
+  </header>
 
-        <p class="core-text" id="core-status">CORE ACTIVE</p>
-    </section>
+  <!-- SYSTEM STATUS -->
+  <section class="status-panel">
 
-    <!-- SYSTEM STATUS -->
-    <section class="status">
-        <h2>SYSTEM STATUS</h2>
+    <h2>SYSTEM STATUS</h2>
 
-        <div class="row">
-            <span>AI ENGINE</span>
-            <b id="ai-status" class="off">● WAITING</b>
-        </div>
+    <div class="status-row">
+      <span>AI ENGINE</span>
+      <strong id="ai-status" class="waiting">● WAITING</strong>
+    </div>
 
-        <div class="row">
-            <span>NETWORK</span>
-            <b id="network-status" class="on">● READY</b>
-        </div>
+    <div class="status-row">
+      <span>NETWORK</span>
+      <strong id="network-status" class="ready">● READY</strong>
+    </div>
 
-        <div class="row">
-            <span>VOICE</span>
-            <b id="voice-status" class="on">● READY</b>
-        </div>
+    <div class="status-row">
+      <span>VOICE</span>
+      <strong id="voice-status" class="ready">● READY</strong>
+    </div>
 
-        <div class="row">
-            <span>MEMORY</span>
-            <b class="on">● ACTIVE</b>
-        </div>
-    </section>
+    <div class="status-row">
+      <span>MEMORY</span>
+      <strong id="memory-status" class="ready">● ACTIVE</strong>
+    </div>
 
-    <!-- CHAT -->
-    <section class="chat-container">
-        <h2>JARVIS TERMINAL</h2>
+    <div class="status-row">
+      <span>AGENT MODE</span>
+      <strong id="agent-status" class="ready">● ACTIVE</strong>
+    </div>
 
-        <div class="chat" id="chat" aria-live="polite">
-            <div class="msg ai">
-                JARVIS: Initializing systems...
-            </div>
-        </div>
-    </section>
+  </section>
 
-    <!-- MESSAGE INPUT -->
-    <section class="input-area">
-        <input
-            type="text"
-            id="msg"
-            placeholder="Ask JARVIS anything..."
-            autocomplete="off"
-        >
+  <!-- TERMINAL -->
+  <section class="terminal-section">
 
-        <button id="send" type="button">SEND</button>
-    </section>
+    <h2>JARVIS TERMINAL</h2>
 
-    <!-- TOOLS -->
-    <section class="tools">
-        <button id="mic-btn" type="button">🎤 VOICE</button>
+    <div id="chat" class="chat">
+      <div class="message ai">
+        JARVIS: Initializing systems...
+      </div>
+    </div>
 
-        <button id="cam-btn" type="button">📷 CAMERA</button>
+  </section>
 
-        <button id="clear-btn" type="button">CLEAR CHAT</button>
+  <!-- INPUT -->
+  <form id="chat-form" class="input-area">
 
-        <button id="settings-btn" type="button">⚙ SETTINGS</button>
+    <input
+      type="text"
+      id="msg"
+      placeholder="Hello Jarvis..."
+      autocomplete="off"
+    >
 
-        <input
-            type="file"
-            id="img-input"
-            accept="image/jpeg,image/png,image/webp"
-            capture="environment"
-            hidden
-        >
-    </section>
+    <button type="submit" id="send">
+      SEND
+    </button>
 
-    <!-- VOICE SETTINGS -->
-    <section class="voice-settings">
-        <label>
-            <input type="checkbox" id="auto-voice" checked>
-            Automatic voice replies
-        </label>
+  </form>
 
-        <button id="stop-voice" type="button">
-            STOP VOICE
-        </button>
-    </section>
+  <!-- MAIN CONTROLS -->
+  <section class="controls">
 
-    <!-- API SETTINGS -->
-    <dialog id="api-dialog">
-        <div class="dialog-content">
+    <button id="mic-btn" class="control-btn">
+      🎙 VOICE
+    </button>
 
-            <h2>JARVIS CONFIGURATION</h2>
+    <button id="cam-btn" class="control-btn">
+      📷 CAMERA
+    </button>
 
-            <p>Enter your Gemini API key to connect JARVIS.</p>
+    <button id="clear-btn" class="control-btn">
+      CLEAR CHAT
+    </button>
 
-            <input
-                type="password"
-                id="api-key"
-                placeholder="Enter Gemini API key"
-                autocomplete="off"
-            >
+    <button id="settings-btn" class="control-btn">
+      ⚙ SETTINGS
+    </button>
 
-            <p id="key-status">API connection required.</p>
+    <button id="agent-btn" class="control-btn agent-btn active">
+      🤖 AGENT MODE: ON
+    </button>
 
-            <button id="save-key" type="button">
-                CONNECT
-            </button>
+  </section>
 
-            <button id="close-settings" type="button">
-                CLOSE
-            </button>
+  <!-- CAMERA INPUT -->
+  <input
+    type="file"
+    id="img-input"
+    accept="image/*"
+    capture="environment"
+    hidden
+  >
 
-            <p class="security-note">
-                Your API key is kept in memory and is not saved
-                in browser storage. Enter it again after reopening.
-            </p>
+  <!-- QUICK COMMANDS -->
+  <section class="extra-panel">
 
-        </div>
-    </dialog>
+    <h2>QUICK COMMANDS</h2>
 
-    <footer>
-        <p>JARVIS AI SYSTEM | MOBILE EDITION</p>
-        <p>ALL SYSTEMS OPERATIONAL</p>
-    </footer>
+    <div class="quick-buttons">
 
-    <script src="./script.js?v=4"></script>
+      <button data-command="What is the current time?">
+        🕒 TIME
+      </button>
+
+      <button data-command="What is today's date?">
+        📅 DATE
+      </button>
+
+      <button data-command="Tell me the weather">
+        🌤 WEATHER
+      </button>
+
+      <button data-command="Play music">
+        🎵 MUSIC
+      </button>
+
+      <button data-command="Open YouTube">
+        ▶ YOUTUBE
+      </button>
+
+      <button data-command="Open Google Maps">
+        📍 MAPS
+      </button>
+
+    </div>
+
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    JARVIS MOBILE EDITION
+    <p>POWERED BY GEMINI AI</p>
+  </footer>
+
+</div>
+
+<script src="script.js" defer></script>
 
 </body>
 </html>
