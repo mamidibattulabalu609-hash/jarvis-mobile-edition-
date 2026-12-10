@@ -7,7 +7,7 @@
 ========================================== */
 
 const CONFIG = {
-  MODEL: "gemini-2.5-flash",
+  MODEL: "gemini-3.5-flash",
   API_URL: "https://generativelanguage.googleapis.com/v1beta/models/",
   MAX_HISTORY: 12,
   TIMEOUT: 45000
