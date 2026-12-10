@@ -3,24 +3,23 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#000000">
 
-    <title>JARVIS - Personal AI Assistant</title>
+    <title>JARVIS - AI Assistant</title>
 
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="./style.css?v=3">
 </head>
 
 <body>
 
-    <!-- HEADER -->
     <header>
         <h1>JARVIS</h1>
         <p>PERSONAL AI ASSISTANT</p>
-        <span class="system-label">● SYSTEM ONLINE</span>
+        <span class="system-label" id="system-label">● SYSTEM STARTING</span>
     </header>
 
     <!-- ARC REACTOR -->
     <section class="core-container">
-
         <div class="core">
             <div class="ring r1"></div>
             <div class="ring r2"></div>
@@ -30,25 +29,21 @@
             </div>
         </div>
 
-        <p class="core-text" id="core-status">
-            CORE ACTIVE
-        </p>
-
+        <p class="core-text" id="core-status">CORE ACTIVE</p>
     </section>
 
     <!-- SYSTEM STATUS -->
     <section class="status">
-
         <h2>SYSTEM STATUS</h2>
 
         <div class="row">
             <span>AI ENGINE</span>
-            <b class="on">● ONLINE</b>
+            <b id="ai-status" class="off">● WAITING</b>
         </div>
 
         <div class="row">
             <span>NETWORK</span>
-            <b class="on">● READY</b>
+            <b id="network-status" class="on">● READY</b>
         </div>
 
         <div class="row">
@@ -58,28 +53,23 @@
 
         <div class="row">
             <span>MEMORY</span>
-            <b class="on">● READY</b>
+            <b class="on">● ACTIVE</b>
         </div>
-
     </section>
 
-    <!-- CHAT AREA -->
+    <!-- CHAT -->
     <section class="chat-container">
-
         <h2>JARVIS TERMINAL</h2>
 
-        <div class="chat" id="chat">
-            <div class="ai-message">
-                JARVIS: Hello! Systems are online. 
-                How may I assist you?
+        <div class="chat" id="chat" aria-live="polite">
+            <div class="msg ai">
+                JARVIS: Systems initializing...
             </div>
         </div>
-
     </section>
 
-    <!-- INPUT AREA -->
+    <!-- INPUT -->
     <section class="input-area">
-
         <input
             type="text"
             id="msg"
@@ -87,20 +77,18 @@
             autocomplete="off"
         >
 
-        <button id="send">SEND</button>
-
+        <button id="send" type="button">SEND</button>
     </section>
 
     <!-- TOOLS -->
     <section class="tools">
+        <button id="mic-btn" type="button">🎤 VOICE</button>
 
-        <button id="mic-btn">🎤 VOICE</button>
+        <button id="cam-btn" type="button">📷 CAMERA</button>
 
-        <button id="cam-btn">📷 CAMERA</button>
+        <button id="clear-btn" type="button">CLEAR CHAT</button>
 
-        <button id="clear-btn">CLEAR CHAT</button>
-
-        <button id="settings-btn">⚙ SETTINGS</button>
+        <button id="settings-btn" type="button">⚙ SETTINGS</button>
 
         <input
             type="file"
@@ -109,35 +97,53 @@
             capture="environment"
             hidden
         >
-
     </section>
 
-    <!-- API KEY -->
+    <!-- VOICE SETTINGS -->
+    <section class="voice-settings">
+        <label>
+            <input type="checkbox" id="auto-voice" checked>
+            Automatic voice replies
+        </label>
+
+        <button id="stop-voice" type="button">
+            STOP VOICE
+        </button>
+    </section>
+
+    <!-- API SETTINGS -->
     <dialog id="api-dialog">
+        <div class="dialog-content">
+            <h2>JARVIS CONFIGURATION</h2>
 
-        <h2>JARVIS CONFIGURATION</h2>
+            <p>Enter your Gemini API key to connect JARVIS.</p>
 
-        <p>Enter your Gemini API key.</p>
+            <input
+                type="password"
+                id="api-key"
+                placeholder="Enter Gemini API key"
+                autocomplete="off"
+            >
 
-        <input
-            type="password"
-            id="api-key"
-            placeholder="Enter Gemini API key"
-        >
+            <p id="key-status">API connection required.</p>
 
-        <button id="save-key">CONNECT</button>
+            <button id="save-key" type="button">CONNECT</button>
 
-        <button id="close-settings">CLOSE</button>
+            <button id="close-settings" type="button">CLOSE</button>
 
+            <p class="security-note">
+                Your API key stays in memory and is not saved
+                in browser storage. Enter it again after reopening.
+            </p>
+        </div>
     </dialog>
 
-    <!-- FOOTER -->
     <footer>
         <p>JARVIS AI SYSTEM | MOBILE EDITION</p>
         <p>ALL SYSTEMS OPERATIONAL</p>
     </footer>
 
-    <script src="script.js"></script>
+    <script src="./script.js?v=3"></script>
 
 </body>
 </html>
