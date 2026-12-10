@@ -1,6 +1,7 @@
 /* ==============================================
    JARVIS AI ASSISTANT
-   Gemini AI + Chat Memory + Voice + Vision
+   Gemini 3.5 Flash-Lite
+   Chat + Memory + Voice + Vision
 ============================================== */
 
 "use strict";
@@ -9,38 +10,41 @@
 // 1. HTML ELEMENTS
 // ==============================================
 
-const chat = document.getElementById("chat");
-const input = document.getElementById("msg");
-const sendBtn = document.getElementById("send");
+const $ = id => document.getElementById(id);
 
-const micBtn = document.getElementById("mic-btn");
-const cameraBtn = document.getElementById("cam-btn");
-const imageInput = document.getElementById("img-input");
+const chat = $("chat");
+const input = $("msg");
+const sendBtn = $("send");
 
-const clearBtn = document.getElementById("clear-btn");
+const micBtn = $("mic-btn");
+const camBtn = $("cam-btn");
+const imgInput = $("img-input");
 
-const settingsBtn = document.getElementById("settings-btn");
-const apiDialog = document.getElementById("api-dialog");
-const apiKeyInput = document.getElementById("api-key");
-const saveKeyBtn = document.getElementById("save-key");
-const closeSettingsBtn = document.getElementById("close-settings");
-const keyStatus = document.getElementById("key-status");
+const clearBtn = $("clear-btn");
+const settingsBtn = $("settings-btn");
 
-const autoVoice = document.getElementById("auto-voice");
-const stopVoiceBtn = document.getElementById("stop-voice");
+const apiDialog = $("api-dialog");
+const apiKeyInput = $("api-key");
+const saveKeyBtn = $("save-key");
+const closeSettingsBtn = $("close-settings");
+const keyStatus = $("key-status");
 
-const coreStatus = document.getElementById("core-status");
-const systemLabel = document.getElementById("system-label");
-const aiStatus = document.getElementById("ai-status");
-const networkStatus = document.getElementById("network-status");
-const voiceStatus = document.getElementById("voice-status");
+const autoVoice = $("auto-voice");
+const stopVoiceBtn = $("stop-voice");
+
+const coreStatus = $("core-status");
+const systemLabel = $("system-label");
+
+const aiStatus = $("ai-status");
+const networkStatus = $("network-status");
+const voiceStatus = $("voice-status");
 
 // ==============================================
 // 2. CONFIGURATION
 // ==============================================
 
 const CONFIG = {
-    MODEL: "gemini-3.6-flash",
+    MODEL: "gemini-3.5-flash-lite",
 
     API_URL:
         "https://generativelanguage.googleapis.com/v1beta/models/",
@@ -71,22 +75,17 @@ let recognition = null;
 let isListening = false;
 
 // ==============================================
-// 4. STATUS
+// 4. SYSTEM STATUS
 // ==============================================
 
 function setStatus(element, message, success = true) {
     if (!element) return;
 
-    element.textContent = success
-        ? "● " + message
-        : "● " + message;
-
+    element.textContent = "● " + message;
     element.className = success ? "on" : "off";
 }
 
 function updateSystem(state) {
-    if (!coreStatus || !systemLabel) return;
-
     const states = {
         idle: ["CORE ACTIVE", "● SYSTEM ONLINE"],
         listening: ["LISTENING...", "● VOICE ACTIVE"],
@@ -109,11 +108,10 @@ function addMessage(text, type = "ai") {
 
     message.className = "msg " + type;
 
-    // textContent prevents HTML injection.
+    // Safe text output
     message.textContent = text;
 
     chat.appendChild(message);
-
     chat.scrollTop = chat.scrollHeight;
 
     return message;
@@ -133,7 +131,9 @@ function userMessage(text) {
 
 function loadMemory() {
     try {
-        const saved = localStorage.getItem(CONFIG.HISTORY_KEY);
+        const saved = localStorage.getItem(
+            CONFIG.HISTORY_KEY
+        );
 
         const data = JSON.parse(saved || "[]");
 
@@ -158,7 +158,9 @@ function loadMemory() {
 
 function saveMemory() {
     try {
-        conversation = conversation.slice(-CONFIG.MAX_HISTORY);
+        conversation = conversation.slice(
+            -CONFIG.MAX_HISTORY
+        );
 
         localStorage.setItem(
             CONFIG.HISTORY_KEY,
@@ -166,7 +168,7 @@ function saveMemory() {
         );
 
     } catch (error) {
-        console.warn("Could not save chat history:", error);
+        console.warn("Memory storage error:", error);
     }
 }
 
@@ -185,7 +187,7 @@ function restoreChat() {
 }
 
 // ==============================================
-// 7. API KEY MANAGEMENT
+// 7. API KEY SETTINGS
 // ==============================================
 
 function openSettings() {
@@ -200,42 +202,44 @@ function saveAPIKey() {
     const enteredKey = apiKeyInput.value.trim();
 
     if (!enteredKey) {
-        keyStatus.textContent = "Please enter your API key.";
+        keyStatus.textContent =
+            "Please enter your Gemini API key.";
+
         return;
     }
 
     apiKey = enteredKey;
 
-    // API key stays in JavaScript memory only.
-    // It is NOT stored in localStorage or sessionStorage.
-
-    keyStatus.textContent = "API key entered. Ready to connect.";
-
-    setStatus(aiStatus, "READY");
-
-    if (apiDialog.open) {
-        apiDialog.close();
-    }
+    // API key is kept only in JavaScript memory.
+    // Never save it in localStorage or sessionStorage.
 
     apiKeyInput.value = "";
 
-    jarvisMessage("API key received. Systems ready.");
+    keyStatus.textContent = "API key entered.";
+
+    setStatus(aiStatus, "READY", true);
+
+    apiDialog.close();
+
+    jarvisMessage(
+        "API key entered. Ready to connect."
+    );
 
     input.focus();
+}
+
+function closeSettings() {
+    apiDialog.close();
 }
 
 function clearAPIKey() {
     apiKey = "";
 
+    keyStatus.textContent = "API key cleared.";
+
+    setStatus(aiStatus, "WAITING FOR KEY", false);
+
     openSettings();
-
-    keyStatus.textContent = "API key cleared. Enter a new key.";
-}
-
-function closeSettings() {
-    if (apiDialog.open) {
-        apiDialog.close();
-    }
 }
 
 // ==============================================
@@ -245,14 +249,13 @@ function closeSettings() {
 async function askGemini(userText, image = null) {
 
     if (!apiKey) {
-        throw new Error("API key missing. Open Settings.");
+        throw new Error("API key missing.");
     }
 
     const endpoint =
         CONFIG.API_URL +
         CONFIG.MODEL +
-        ":generateContent?key=" +
-        encodeURIComponent(apiKey);
+        ":generateContent";
 
     const parts = [];
 
@@ -273,7 +276,11 @@ async function askGemini(userText, image = null) {
         .slice(-CONFIG.MAX_HISTORY)
         .map(item => ({
             role: item.role,
-            parts: [{ text: item.text }]
+            parts: [
+                {
+                    text: item.text
+                }
+            ]
         }));
 
     const controller = new AbortController();
@@ -284,11 +291,14 @@ async function askGemini(userText, image = null) {
     );
 
     try {
+
         const response = await fetch(endpoint, {
+
             method: "POST",
 
             headers: {
-                "Content-Type": "application/json"
+                "Content-Type": "application/json",
+                "x-goog-api-key": apiKey
             },
 
             signal: controller.signal,
@@ -309,6 +319,7 @@ async function askGemini(userText, image = null) {
 
                 contents: [
                     ...history,
+
                     {
                         role: "user",
                         parts: parts
@@ -316,10 +327,11 @@ async function askGemini(userText, image = null) {
                 ],
 
                 generationConfig: {
-                    temperature: 0.7,
                     maxOutputTokens: 1024
                 }
+
             })
+
         });
 
         const data = await response.json();
@@ -337,7 +349,9 @@ async function askGemini(userText, image = null) {
             .trim();
 
         if (!answer) {
-            throw new Error("JARVIS received an empty response.");
+            throw new Error(
+                "JARVIS received an empty response."
+            );
         }
 
         return answer;
@@ -346,7 +360,7 @@ async function askGemini(userText, image = null) {
 
         if (error.name === "AbortError") {
             throw new Error(
-                "Request timed out. Check your internet and try again."
+                "Request timed out. Check your internet."
             );
         }
 
@@ -370,8 +384,23 @@ function convertImage(file) {
             return;
         }
 
+        const supportedTypes = [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+        ];
+
+        if (!supportedTypes.includes(file.type)) {
+            reject(new Error(
+                "Please use a JPG, PNG or WebP image."
+            ));
+            return;
+        }
+
         if (file.size > CONFIG.MAX_IMAGE_SIZE) {
-            reject(new Error("Image must be smaller than 5 MB."));
+            reject(new Error(
+                "Image must be smaller than 5 MB."
+            ));
             return;
         }
 
@@ -380,7 +409,6 @@ function convertImage(file) {
         reader.onload = () => {
             try {
                 const result = reader.result;
-
                 const base64 = result.split(",")[1];
 
                 if (!base64) {
@@ -398,7 +426,7 @@ function convertImage(file) {
         };
 
         reader.onerror = () => {
-            reject(new Error("Unable to read the image."));
+            reject(new Error("Unable to read image."));
         };
 
         reader.readAsDataURL(file);
@@ -433,19 +461,17 @@ async function sendMessage() {
     sendBtn.textContent = "...";
 
     updateSystem("thinking");
+
     setStatus(aiStatus, "PROCESSING", true);
     setStatus(networkStatus, "CONNECTING", true);
 
-    if (userText) {
-        userMessage(userText);
-    } else {
-        userMessage("Please analyze this image.");
-    }
+    userMessage(
+        userText || "Please analyze this image."
+    );
 
     input.value = "";
-
     selectedImage = null;
-    imageInput.value = "";
+    imgInput.value = "";
 
     const loading = jarvisMessage("Thinking...");
 
@@ -457,7 +483,10 @@ async function sendMessage() {
             imageData = await convertImage(imageFile);
         }
 
-        const answer = await askGemini(prompt, imageData);
+        const answer = await askGemini(
+            prompt,
+            imageData
+        );
 
         loading.textContent = "JARVIS: " + answer;
 
@@ -519,7 +548,8 @@ function speak(text) {
 
     window.speechSynthesis.cancel();
 
-    const speech = new SpeechSynthesisUtterance(text);
+    const speech =
+        new SpeechSynthesisUtterance(text);
 
     speech.lang = "en-IN";
     speech.rate = 1;
@@ -535,6 +565,7 @@ function speak(text) {
 
     speech.onerror = error => {
         console.warn("Voice error:", error);
+
         setStatus(voiceStatus, "VOICE ERROR", false);
     };
 
@@ -565,8 +596,15 @@ const SpeechRecognition =
 function setupVoice() {
 
     if (!SpeechRecognition) {
-        setStatus(voiceStatus, "NOT SUPPORTED", false);
+
+        setStatus(
+            voiceStatus,
+            "NOT SUPPORTED",
+            false
+        );
+
         micBtn.disabled = true;
+
         return;
     }
 
@@ -643,43 +681,49 @@ function startListening() {
     try {
         recognition.start();
     } catch (error) {
-        console.warn("Microphone could not start:", error);
+        console.warn("Microphone error:", error);
     }
 }
 
 // ==============================================
-// 13. CAMERA
+// 13. CAMERA / IMAGE PICKER
 // ==============================================
 
-cameraBtn.addEventListener("click", () => {
-    imageInput.click();
+camBtn.addEventListener("click", () => {
+    imgInput.click();
 });
 
-imageInput.addEventListener("change", event => {
+imgInput.addEventListener("change", event => {
 
     const file = event.target.files?.[0];
 
     if (!file) return;
 
-    if (!file.type.startsWith("image/")) {
-        jarvisMessage("Please select an image.");
-        imageInput.value = "";
+    const supportedTypes = [
+        "image/jpeg",
+        "image/png",
+        "image/webp"
+    ];
+
+    if (!supportedTypes.includes(file.type)) {
+        jarvisMessage("Choose a JPG, PNG or WebP image.");
+        imgInput.value = "";
         return;
     }
 
     if (file.size > CONFIG.MAX_IMAGE_SIZE) {
         jarvisMessage("Image must be smaller than 5 MB.");
-        imageInput.value = "";
+        imgInput.value = "";
         return;
     }
 
     selectedImage = file;
 
-    input.placeholder = "Ask JARVIS about this image...";
-
     jarvisMessage(
-        "Image selected. Type your question and press SEND."
+        "Image selected. Ask me a question about it and press SEND."
     );
+
+    input.placeholder = "Ask JARVIS about this image...";
 });
 
 // ==============================================
@@ -688,7 +732,9 @@ imageInput.addEventListener("change", event => {
 
 function clearChat() {
 
-    if (!confirm("Are you sure you want to clear chat history?")) {
+    if (!confirm(
+        "Are you sure you want to clear chat history?"
+    )) {
         return;
     }
 
@@ -700,7 +746,7 @@ function clearChat() {
 
     selectedImage = null;
 
-    imageInput.value = "";
+    imgInput.value = "";
 
     jarvisMessage("Chat cleared. Systems ready.");
 
@@ -762,12 +808,16 @@ function initializeJarvis() {
 
     setStatus(networkStatus, "READY", true);
 
-    setStatus(aiStatus, "WAITING FOR API KEY", false);
+    setStatus(
+        aiStatus,
+        "WAITING FOR API KEY",
+        false
+    );
 
-    // Ask for the API key whenever the app opens.
+    // Ask for API key every time the app opens.
     openSettings();
 
-    console.log("JARVIS AI INITIALIZED");
+    console.log("JARVIS INITIALIZED");
 }
 
 if (document.readyState === "loading") {
