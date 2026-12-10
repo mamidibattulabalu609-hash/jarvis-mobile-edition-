@@ -2,7 +2,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800&display=swap');
 
 /* =================================
-   JARVIS AI - MOBILE EDITION
+   JARVIS AI MOBILE EDITION
 ================================= */
 
 :root {
@@ -10,7 +10,6 @@
     --blue: #008cff;
     --green: #00ff66;
     --red: #ff3333;
-    --dark: #000;
 }
 
 * {
@@ -38,14 +37,13 @@ body {
     overflow-x: hidden;
 }
 
-/* BACKGROUND */
-
 body::before {
     content: "";
     position: fixed;
     inset: 0;
-    pointer-events: none;
     z-index: 0;
+    pointer-events: none;
+
     background: repeating-linear-gradient(
         0deg,
         transparent 0px,
@@ -69,6 +67,7 @@ header {
 header h1 {
     font-size: 34px;
     letter-spacing: 7px;
+
     text-shadow:
         0 0 10px var(--cyan),
         0 0 25px var(--cyan);
@@ -80,7 +79,7 @@ header p {
     letter-spacing: 4px;
 }
 
-.system-label {
+#system-label {
     display: inline-block;
     margin-top: 12px;
     color: var(--green);
@@ -99,6 +98,7 @@ header p {
     width: 180px;
     height: 180px;
     margin: 25px auto;
+
     display: flex;
     align-items: center;
     justify-content: center;
@@ -108,6 +108,7 @@ header p {
     position: absolute;
     border: 2px solid var(--cyan);
     border-radius: 50%;
+
     box-shadow:
         0 0 12px var(--cyan),
         inset 0 0 12px rgba(0,255,255,.2);
@@ -136,14 +137,18 @@ header p {
 .center {
     position: absolute;
     inset: 60px;
+
     display: flex;
     align-items: center;
     justify-content: center;
+
     border-radius: 50%;
     background: var(--cyan);
+
     box-shadow:
         0 0 20px var(--cyan),
         0 0 40px var(--cyan);
+
     animation: pulse 1.5s infinite;
 }
 
@@ -178,8 +183,10 @@ header p {
 .status {
     padding: 16px;
     margin: 20px 0;
+
     border: 1px solid rgba(0,255,255,.4);
     border-radius: 8px;
+
     background: rgba(0,255,255,.04);
     box-shadow: 0 0 12px rgba(0,255,255,.1);
 }
@@ -196,9 +203,11 @@ header p {
     justify-content: space-between;
     align-items: center;
     gap: 10px;
+
     font-size: 10px;
     margin: 13px 0;
     padding-bottom: 8px;
+
     border-bottom: 1px solid rgba(0,255,255,.12);
 }
 
@@ -220,10 +229,13 @@ header p {
     height: 250px;
     overflow-y: auto;
     padding: 12px;
+
     border: 1px solid rgba(0,255,255,.4);
     border-radius: 8px;
+
     background: rgba(0,10,15,.9);
     font-size: 11px;
+
     scroll-behavior: smooth;
 }
 
@@ -239,10 +251,13 @@ header p {
 .msg {
     margin: 10px 0;
     padding: 10px;
+
     line-height: 1.7;
     overflow-wrap: anywhere;
+
     border-left: 3px solid var(--cyan);
     border-radius: 4px;
+
     background: rgba(0,255,255,.07);
 }
 
@@ -273,11 +288,14 @@ input[type="password"] {
     min-width: 0;
     width: 100%;
     padding: 13px;
+
     color: var(--cyan);
     background: #020a0d;
+
     border: 1px solid var(--cyan);
     border-radius: 5px;
     outline: none;
+
     font-size: 11px;
 }
 
@@ -297,12 +315,16 @@ input::placeholder {
 
 button {
     padding: 12px 15px;
+
     border: 1px solid var(--cyan);
     border-radius: 5px;
+
     background: var(--cyan);
     color: #000;
+
     font-size: 10px;
     font-weight: bold;
+
     cursor: pointer;
     transition: .25s;
 }
@@ -331,6 +353,7 @@ button:disabled {
 
 .tools button {
     min-height: 43px;
+
     background: rgba(0,255,255,.08);
     color: var(--cyan);
 }
@@ -343,10 +366,13 @@ button:disabled {
     align-items: center;
     gap: 10px;
     flex-wrap: wrap;
+
     margin-top: 15px;
     padding: 12px;
+
     border: 1px solid rgba(0,255,255,.25);
     border-radius: 6px;
+
     font-size: 9px;
 }
 
@@ -367,10 +393,13 @@ dialog {
     max-width: 360px;
     margin: auto;
     padding: 22px;
+
     border: 1px solid var(--cyan);
     border-radius: 10px;
+
     color: var(--cyan);
     background: #06141a;
+
     box-shadow: 0 0 25px var(--cyan);
 }
 
@@ -413,10 +442,13 @@ footer {
     text-align: center;
     margin-top: 25px;
     padding: 15px 0;
+
     border-top: 1px solid rgba(0,255,255,.2);
+
     font-size: 8px;
     letter-spacing: 2px;
     line-height: 2;
+
     opacity: .6;
 }
 
@@ -445,7 +477,7 @@ footer {
     }
 }
 
-/* ACCESSIBILITY */
+/* REDUCED MOTION */
 
 @media (prefers-reduced-motion: reduce) {
     .ring,
