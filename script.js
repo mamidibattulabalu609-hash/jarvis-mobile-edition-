@@ -1,22 +1,28 @@
-
 "use strict";
 
 /* ==========================================
-   JARVIS MOBILE AI ASSISTANT
-   GEMINI AI + AGENT MODE
-   VOICE + CAMERA + MEMORY + COMMANDS
+   J.A.R.V.I.S MOBILE EDITION
+   GEMINI AI + ADVANCED AGENT MODE
+   VOICE + CAMERA + MEMORY + TOOLS
 ========================================== */
 
+/* ========== 1. CONFIGURATION ========== */
+
 const CONFIG = {
-  MODEL: "gemini-3.5-flash-lite",
-  API_URL: "https://generativelanguage.googleapis.com/v1beta/models/",
-  MAX_HISTORY: 12,
+  MODELS: [
+    "gemini-3.5-flash-lite",
+    "gemini-flash-latest",
+    "gemini-3.6-flash"
+  ],
+
+  API_URL:
+    "https://generativelanguage.googleapis.com/v1beta/models/",
+
+  MEMORY_LIMIT: 12,
   TIMEOUT: 45000
 };
 
-/* ==========================================
-   HTML ELEMENTS
-========================================== */
+/* ========== 2. HTML ELEMENTS ========== */
 
 const $ = id => document.getElementById(id);
 
@@ -25,12 +31,6 @@ const input = $("msg");
 const form = $("chat-form");
 const sendBtn = $("send");
 
-const aiStatus = $("ai-status");
-const networkStatus = $("network-status");
-const voiceStatus = $("voice-status");
-const memoryStatus = $("memory-status");
-const agentStatus = $("agent-status");
-
 const micBtn = $("mic-btn");
 const camBtn = $("cam-btn");
 const clearBtn = $("clear-btn");
@@ -38,59 +38,64 @@ const settingsBtn = $("settings-btn");
 const agentBtn = $("agent-btn");
 const imgInput = $("img-input");
 
-/* ==========================================
-   VARIABLES
-========================================== */
+const aiStatus = $("ai-status");
+const networkStatus = $("network-status");
+const voiceStatus = $("voice-status");
+const memoryStatus = $("memory-status");
+const agentStatus = $("agent-status");
 
-let apiKey = "";
+/* ========== 3. VARIABLES ========== */
+
+// API key exists only in page memory.
+let API_KEY = "";
+
+let MEMORY = [];
+let activeModel = "";
 let agentMode = true;
 let busy = false;
 let recognition = null;
 let alarmTimer = null;
 
-let history = [];
+const MEMORY_KEY = "jarvis_memory";
 
-const MEMORY_KEY = "jarvis_chat_history";
-
-/* ==========================================
-   API KEY SYSTEM
-========================================== */
+/* ========== 4. API KEY ========== */
 
 function requestAPIKey() {
   const key = prompt(
-    "JARVIS SECURITY SYSTEM\n\nEnter your Gemini API Key:"
+    "J.A.R.V.I.S SECURITY SYSTEM\n\nEnter your Gemini API Key:"
   );
 
   if (key && key.trim()) {
-    apiKey = key.trim();
+    API_KEY = key.trim();
 
     updateStatus(aiStatus, "READY", true);
 
-    addMessage(
-      "API key received. Gemini AI engine is ready. How may I assist you?",
+    add(
+      "Gemini API key received. AI engine ready, Boss.",
       "ai"
     );
   } else {
-    apiKey = "";
+    API_KEY = "";
 
     updateStatus(aiStatus, "WAITING", false);
 
-    addMessage(
-      "API key missing. Open Settings to connect Gemini AI.",
+    add(
+      "API key not entered. Open Settings to connect Gemini.",
       "ai"
     );
   }
 }
 
-/* ==========================================
-   STATUS SYSTEM
-========================================== */
+/* ========== 5. STATUS SYSTEM ========== */
 
 function updateStatus(element, message, success) {
   if (!element) return;
 
   element.textContent = "● " + message;
-  element.className = success ? "ready" : "waiting";
+
+  element.className = success
+    ? "ready"
+    : "waiting";
 }
 
 function checkNetwork() {
@@ -104,72 +109,65 @@ function checkNetwork() {
 window.addEventListener("online", checkNetwork);
 window.addEventListener("offline", checkNetwork);
 
-/* ==========================================
-   CHAT DISPLAY
-========================================== */
+/* ========== 6. CHAT DISPLAY ========== */
 
-function addMessage(text, type = "ai") {
+function add(text, type = "ai") {
+  if (!chat) return null;
+
   const message = document.createElement("div");
 
   message.className = "message " + type;
 
   message.textContent =
-    (type === "user" ? "YOU: " : "JARVIS: ") + text;
+    (type === "user" ? "YOU: " : "J.A.R.V.I.S: ") +
+    String(text);
 
   chat.appendChild(message);
+
   chat.scrollTop = chat.scrollHeight;
 
   return message;
 }
 
-/* ==========================================
-   MEMORY SYSTEM
-========================================== */
+/* ========== 7. MEMORY SYSTEM ========== */
 
 function loadMemory() {
   try {
-    const saved = JSON.parse(
+    const stored = JSON.parse(
       localStorage.getItem(MEMORY_KEY) || "[]"
     );
 
-    history = Array.isArray(saved) ? saved : [];
+    if (Array.isArray(stored)) {
+      MEMORY = stored.filter(m =>
+        m &&
+        (m.role === "user" || m.role === "model") &&
+        typeof m.text === "string"
+      ).slice(-CONFIG.MEMORY_LIMIT);
+    }
 
-    history = history.filter(item =>
-      item &&
-      ["user", "model"].includes(item.role) &&
-      Array.isArray(item.parts) &&
-      item.parts.some(part =>
-        typeof part.text === "string"
-      )
-    ).slice(-CONFIG.MAX_HISTORY);
-
-    history.forEach(item => {
-      const text = item.parts
-        .map(part => part.text || "")
-        .join("");
-
-      addMessage(
-        text,
-        item.role === "user" ? "user" : "ai"
+    MEMORY.forEach(m => {
+      add(
+        m.text,
+        m.role === "user" ? "user" : "ai"
       );
     });
 
     updateStatus(memoryStatus, "ACTIVE", true);
 
   } catch (error) {
-    history = [];
+    MEMORY = [];
+
     updateStatus(memoryStatus, "ERROR", false);
-    console.error("Memory error:", error);
   }
 }
 
 function saveMemory() {
-  history = history.slice(-CONFIG.MAX_HISTORY);
+  MEMORY = MEMORY.slice(-CONFIG.MEMORY_LIMIT);
 
   try {
     localStorage.setItem(
       MEMORY_KEY,
-      JSON.stringify(history)
+      JSON.stringify(MEMORY)
     );
 
     updateStatus(memoryStatus, "ACTIVE", true);
@@ -180,14 +178,21 @@ function saveMemory() {
   }
 }
 
-/* ==========================================
-   VOICE OUTPUT
-========================================== */
+function remember(role, text) {
+  MEMORY.push({
+    role: role,
+    text: text
+  });
+
+  saveMemory();
+}
+
+/* ========== 8. VOICE OUTPUT ========== */
 
 function speak(text) {
-  if (!("speechSynthesis" in window)) return;
+  if (!window.speechSynthesis) return;
 
-  window.speechSynthesis.cancel();
+  speechSynthesis.cancel();
 
   const speech = new SpeechSynthesisUtterance(text);
 
@@ -196,37 +201,12 @@ function speak(text) {
   speech.pitch = 1;
   speech.volume = 1;
 
-  window.speechSynthesis.speak(speech);
+  speechSynthesis.speak(speech);
 }
 
-/* ==========================================
-   GEMINI AI CONNECTION
-========================================== */
+/* ========== 9. GEMINI API REQUEST ========== */
 
-async function askGemini(message, image = null) {
-  if (!apiKey) {
-    throw new Error("API key missing. Open Settings.");
-  }
-
-  const parts = [
-    {
-      text:
-        "You are JARVIS, a helpful personal AI assistant. " +
-        "Respond in clear, simple English. " +
-        "Never claim to have performed an action unless it was actually performed.\n\n" +
-        (message || "Analyze this image.")
-    }
-  ];
-
-  if (image) {
-    parts.push({
-      inline_data: {
-        mime_type: image.mime_type,
-        data: image.data
-      }
-    });
-  }
-
+async function fetchGemini(model, contents) {
   const controller = new AbortController();
 
   const timeout = setTimeout(
@@ -237,26 +217,24 @@ async function askGemini(message, image = null) {
   try {
     const response = await fetch(
       CONFIG.API_URL +
-      CONFIG.MODEL +
+      model +
       ":generateContent?key=" +
-      encodeURIComponent(apiKey),
+      encodeURIComponent(API_KEY),
       {
         method: "POST",
+
         headers: {
           "Content-Type": "application/json"
         },
+
         signal: controller.signal,
+
         body: JSON.stringify({
-          contents: [
-            ...history,
-            {
-              role: "user",
-              parts: parts
-            }
-          ],
+          contents: contents,
+
           generationConfig: {
             temperature: 0.7,
-            maxOutputTokens: 1024
+            maxOutputTokens: 1200
           }
         })
       }
@@ -266,32 +244,24 @@ async function askGemini(message, image = null) {
 
     if (!response.ok) {
       throw new Error(
-        data.error?.message || "Gemini connection failed."
+        data.error?.message ||
+        "Gemini API request failed."
       );
     }
 
-    const answer =
-      data.candidates?.[0]?.content?.parts
-        ?.map(part => part.text || "")
-        .join("")
-        .trim();
+    const answer = data.candidates?.[0]
+      ?.content?.parts
+      ?.map(part => part.text || "")
+      .join("")
+      .trim();
 
     if (!answer) {
-      throw new Error("Gemini returned an empty response.");
+      throw new Error(
+        "Gemini returned an empty response."
+      );
     }
 
-    history.push(
-      {
-        role: "user",
-        parts: [{ text: message || "Analyze this image." }]
-      },
-      {
-        role: "model",
-        parts: [{ text: answer }]
-      }
-    );
-
-    saveMemory();
+    activeModel = model;
 
     return answer;
 
@@ -300,44 +270,139 @@ async function askGemini(message, image = null) {
   }
 }
 
-/* ==========================================
-   TIME SYSTEM
-========================================== */
+/* ========== 10. MODEL FALLBACK ========== */
 
-function tellTime() {
-  const time = new Date().toLocaleTimeString(
-    "en-IN",
-    {
+async function callGeminiRaw(promptText) {
+  if (!API_KEY) {
+    throw new Error("Gemini API key is missing.");
+  }
+
+  let lastError;
+
+  for (const model of CONFIG.MODELS) {
+    try {
+      return await fetchGemini(model, [
+        {
+          role: "user",
+          parts: [{ text: promptText }]
+        }
+      ]);
+
+    } catch (error) {
+      lastError = error;
+
+      console.warn(
+        "Model failed:",
+        model,
+        error.message
+      );
+    }
+  }
+
+  throw new Error(
+    "All Gemini models failed. " +
+    (lastError?.message || "Check your API key and model access.")
+  );
+}
+
+/* ========== 11. GEMINI CHAT BRAIN ========== */
+
+async function callGemini(promptText, image = null) {
+  if (!API_KEY) {
+    throw new Error("Gemini API key is missing.");
+  }
+
+  const contents = MEMORY.slice(-CONFIG.MEMORY_LIMIT)
+    .map(m => ({
+      role: m.role,
+      parts: [{ text: m.text }]
+    }));
+
+  const userParts = [];
+
+  userParts.push({
+    text:
+      "You are J.A.R.V.I.S, a helpful personal AI assistant. " +
+      "Call the user Boss when appropriate. " +
+      "Answer clearly in English or Telugu according to the user's language. " +
+      "Never claim an action was completed unless it actually happened.\n\n" +
+      (promptText || "Analyze this image.")
+  });
+
+  if (image) {
+    userParts.push({
+      inline_data: {
+        mime_type: image.mime_type,
+        data: image.data
+      }
+    });
+  }
+
+  contents.push({
+    role: "user",
+    parts: userParts
+  });
+
+  let answer = await callGeminiWithContents(contents);
+
+  remember("user", promptText || "Analyze this image.");
+  remember("model", answer);
+
+  return answer;
+}
+
+async function callGeminiWithContents(contents) {
+  let lastError;
+
+  for (const model of CONFIG.MODELS) {
+    try {
+      return await fetchGemini(model, contents);
+
+    } catch (error) {
+      lastError = error;
+
+      console.warn(
+        "Trying next model:",
+        model,
+        error.message
+      );
+    }
+  }
+
+  throw new Error(
+    "Gemini connection failed: " +
+    (lastError?.message || "Unknown error")
+  );
+}
+
+/* ========== 12. TIME TOOL ========== */
+
+function getTime() {
+  return (
+    "Current time: " +
+    new Date().toLocaleTimeString("en-IN", {
       hour: "2-digit",
       minute: "2-digit",
       hour12: true
-    }
+    })
   );
-
-  return "The current time is " + time;
 }
 
-/* ==========================================
-   DATE SYSTEM
-========================================== */
+/* ========== 13. DATE TOOL ========== */
 
-function tellDate() {
-  const date = new Date().toLocaleDateString(
-    "en-IN",
-    {
+function getDate() {
+  return (
+    "Today's date: " +
+    new Date().toLocaleDateString("en-IN", {
       weekday: "long",
       day: "numeric",
       month: "long",
       year: "numeric"
-    }
+    })
   );
-
-  return "Today is " + date;
 }
 
-/* ==========================================
-   WEATHER SYSTEM
-========================================== */
+/* ========== 14. WEATHER TOOL ========== */
 
 async function getWeather() {
   if (!navigator.geolocation) {
@@ -349,8 +414,8 @@ async function getWeather() {
       resolve,
       reject,
       {
-        enableHighAccuracy: false,
-        timeout: 12000
+        timeout: 12000,
+        enableHighAccuracy: false
       }
     );
   });
@@ -372,7 +437,7 @@ async function getWeather() {
   }
 
   const data = await response.json();
-  const weather = data.current;
+  const w = data.current;
 
   const descriptions = {
     0: "Clear sky",
@@ -392,35 +457,70 @@ async function getWeather() {
     75: "Heavy snow",
     80: "Rain showers",
     81: "Rain showers",
-    82: "Heavy rain showers",
+    82: "Heavy showers",
     95: "Thunderstorm",
     96: "Thunderstorm",
     99: "Thunderstorm"
   };
 
-  const description =
-    descriptions[weather.weather_code] || "Unknown conditions";
-
   return (
-    "Current weather: " + description +
-    ". Temperature: " + weather.temperature_2m + " degrees Celsius." +
-    " Feels like: " + weather.apparent_temperature + " degrees." +
-    " Humidity: " + weather.relative_humidity_2m + " percent." +
-    " Wind speed: " + weather.wind_speed_10m + " kilometres per hour."
+    "Weather: " +
+    (descriptions[w.weather_code] || "Unknown") +
+    ". Temperature: " + w.temperature_2m + "°C." +
+    " Feels like: " + w.apparent_temperature + "°C." +
+    " Humidity: " + w.relative_humidity_2m + "%." +
+    " Wind: " + w.wind_speed_10m + " km/h."
   );
 }
 
-/* ==========================================
-   ALARM SYSTEM
-========================================== */
+/* ========== 15. NEWS TOOL ========== */
 
-function setAlarm(command) {
-  const match = command.match(
+function getNews() {
+  const url =
+    "https://news.google.com/search?q=" +
+    encodeURIComponent("latest news") +
+    "&hl=en-IN&gl=IN&ceid=IN:en";
+
+  window.open(
+    url,
+    "_blank",
+    "noopener,noreferrer"
+  );
+
+  return "Opening the latest news on Google News, Boss.";
+}
+
+/* ========== 16. CRYPTO TOOL ========== */
+
+async function getCrypto() {
+  const response = await fetch(
+    "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum&vs_currencies=usd,inr"
+  );
+
+  if (!response.ok) {
+    throw new Error("Crypto price service unavailable.");
+  }
+
+  const data = await response.json();
+
+  return (
+    "Crypto prices:\n" +
+    "Bitcoin: $" + data.bitcoin.usd +
+    " / ₹" + data.bitcoin.inr + "\n" +
+    "Ethereum: $" + data.ethereum.usd +
+    " / ₹" + data.ethereum.inr
+  );
+}
+
+/* ========== 17. ALARM TOOL ========== */
+
+function setAlarm(text) {
+  const match = text.match(
     /(?:set|create)\s+(?:an?\s+)?alarm\s+(?:for|at)\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/i
   );
 
   if (!match) {
-    return "Please say: Set alarm for 7:30 AM.";
+    return "Say: Set alarm for 7:30 AM.";
   }
 
   let hours = Number(match[1]);
@@ -432,7 +532,7 @@ function setAlarm(command) {
     hours < 1 ||
     hours > (period ? 12 : 23)
   ) {
-    return "Please enter a valid alarm time.";
+    return "Please provide a valid alarm time.";
   }
 
   if (period === "pm" && hours < 12) hours += 12;
@@ -447,14 +547,17 @@ function setAlarm(command) {
     target.setDate(target.getDate() + 1);
   }
 
-  if (alarmTimer) clearTimeout(alarmTimer);
+  if (alarmTimer) {
+    clearTimeout(alarmTimer);
+  }
 
   const delay = target.getTime() - now.getTime();
 
   alarmTimer = setTimeout(() => {
-    addMessage("ALARM! Your scheduled time has arrived.", "ai");
-    speak("Attention. Your alarm is ringing.");
-    alert("JARVIS ALARM: Your scheduled time has arrived.");
+    add("ALARM! Your scheduled time has arrived.", "ai");
+    speak("Boss, your scheduled alarm has arrived.");
+    alert("JARVIS ALARM!");
+
     alarmTimer = null;
   }, delay);
 
@@ -465,132 +568,150 @@ function setAlarm(command) {
       minute: "2-digit",
       hour12: true
     }) +
-    ". Keep Jarvis open for the alarm."
+    ". Keep the Jarvis page active."
   );
 }
 
-/* ==========================================
-   OPEN APPS AND WEBSITES
-========================================== */
+/* ========== 18. WEBSITE TOOLS ========== */
 
-function openWebsite(url, name) {
-  const opened = window.open(url, "_blank");
-
-  if (opened) {
-    return name + " opening.";
-  }
-
-  return "Browser blocked the new tab. Please allow pop-ups.";
-}
-
-function openApp(command) {
-  const apps = [
-    {
-      names: ["youtube music", "music"],
-      url: "https://music.youtube.com/",
-      title: "YouTube Music"
-    },
-    {
-      names: ["youtube"],
-      url: "https://www.youtube.com/",
-      title: "YouTube"
-    },
-    {
-      names: ["google maps", "maps"],
-      url: "https://maps.google.com/",
-      title: "Google Maps"
-    },
-    {
-      names: ["gmail"],
-      url: "https://mail.google.com/",
-      title: "Gmail"
-    },
-    {
-      names: ["whatsapp"],
-      url: "https://wa.me/",
-      title: "WhatsApp"
-    },
-    {
-      names: ["google"],
-      url: "https://www.google.com/",
-      title: "Google"
-    }
-  ];
-
-  const match = command.match(
-    /^(?:please\s+)?(?:open|launch|start)\s+(.+?)\s*$/
+function openWebsite(url, title) {
+  const opened = window.open(
+    url,
+    "_blank",
+    "noopener,noreferrer"
   );
 
-  if (!match) return null;
-
-  const requested = match[1].toLowerCase();
-
-  const app = apps.find(item =>
-    item.names.includes(requested)
-  );
-
-  if (!app) return null;
-
-  return openWebsite(app.url, app.title);
+  return opened
+    ? "Opening " + title + ", Boss."
+    : "Browser blocked the new tab. Allow pop-ups.";
 }
 
-/* ==========================================
-   AGENT MODE
-========================================== */
+/* ========== 19. SEARCH TOOLS ========== */
 
-async function executeAgentCommand(text) {
-  const command = text.toLowerCase().trim();
+function handleTools(text) {
+  const t = text.toLowerCase().trim();
 
-  // TIME
   if (
-    /\b(what time|current time|tell me the time|time now)\b/.test(command)
+    /^(?:please\s+)?(?:what is the )?(?:current )?time(?: now)?[.!?]*$/.test(t) ||
+    /\b(tell me the time|what time is it)\b/.test(t)
   ) {
-    return tellTime();
+    return getTime();
   }
 
-  // DATE
   if (
-    /\b(today's date|today date|what is the date|current date)\b/.test(command)
+    /\b(today's date|today date|current date|what is the date)\b/.test(t)
   ) {
-    return tellDate();
+    return getDate();
   }
 
-  // WEATHER
   if (
-    /\b(weather|temperature|forecast)\b/.test(command)
+    /^(?:please\s+)?(?:open\s+youtube|youtube\s+open|youtube)(?:\s+please)?[.!?]*$/i.test(text)
   ) {
-    return await getWeather();
+    return openWebsite("https://youtube.com", "YouTube");
   }
 
-  // ALARM
-  if (/\b(alarm|remind me)\b/.test(command)) {
-    return setAlarm(text);
+  if (
+    /^(?:please\s+)?(?:open\s+google|google\s+open|google)(?:\s+please)?[.!?]*$/i.test(text)
+  ) {
+    return openWebsite("https://google.com", "Google");
   }
 
-  // OPEN APPS
-  const appResult = openApp(command);
-
-  if (appResult) return appResult;
-
-  // MUSIC
-  if (
-    /\b(play music|play a song|open music)\b/.test(command)
-  ) {
+  if (/^(?:open|launch)\s+(?:youtube music|music)$/i.test(text)) {
     return openWebsite(
       "https://music.youtube.com/",
       "YouTube Music"
     );
   }
 
-  // GOOGLE SEARCH
-  const searchMatch = command.match(
-    /^(?:search google for|google search for)\s+(.+)$/
+  if (/^(?:open|launch)\s+(?:maps|google maps)$/i.test(text)) {
+    return openWebsite(
+      "https://maps.google.com/",
+      "Google Maps"
+    );
+  }
+
+  if (/^(?:open|launch)\s+gmail$/i.test(text)) {
+    return openWebsite(
+      "https://mail.google.com/",
+      "Gmail"
+    );
+  }
+
+  const urlCommand = text.match(
+    /^\s*(?:open|visit|go to)\s+(https?:\/\/\S+)\s*$/i
+  );
+
+  if (urlCommand) {
+    try {
+      const destination = new URL(urlCommand[1]);
+
+      if (
+        destination.protocol !== "https:" &&
+        destination.protocol !== "http:"
+      ) {
+        return "Only HTTP and HTTPS links can be opened.";
+      }
+
+      return openWebsite(
+        destination.href,
+        destination.hostname
+      );
+
+    } catch (error) {
+      return "That link does not look valid.";
+    }
+  }
+
+  const googleSearch = text.match(
+    /^\s*(?:google\s+search|search\s+(?:on\s+)?google)(?:\s+for)?\s+(.+?)\s*$/i
+  );
+
+  if (googleSearch) {
+    const query = googleSearch[1].trim();
+
+    return openWebsite(
+      "https://www.google.com/search?q=" +
+      encodeURIComponent(query),
+      "Google search"
+    );
+  }
+
+  const playMatch = text.match(
+    /^\s*play\s+(.+?)\s*$/i
+  );
+
+  const youtubeMatch = text.match(
+    /^\s*youtube(?:\s+search)?(?:\s+for)?\s+(.+?)\s*$/i
+  );
+
+  const searchYoutubeMatch = text.match(
+    /^\s*search\s+(?:on\s+)?youtube(?:\s+for)?\s+(.+?)\s*$/i
+  );
+
+  const videoQuery = (
+    playMatch ||
+    youtubeMatch ||
+    searchYoutubeMatch
+  )?.[1]?.trim();
+
+  if (videoQuery) {
+    return openWebsite(
+      "https://www.youtube.com/results?search_query=" +
+      encodeURIComponent(videoQuery),
+      "YouTube search"
+    );
+  }
+
+  const searchMatch = text.match(
+    /^\s*(?:search|look up)\s+(?:for\s+)?(.+?)\s*$/i
   );
 
   if (searchMatch) {
+    const query = searchMatch[1].trim();
+
     return openWebsite(
       "https://www.google.com/search?q=" +
-      encodeURIComponent(searchMatch[1]),
+      encodeURIComponent(query),
       "Google search"
     );
   }
@@ -598,32 +719,204 @@ async function executeAgentCommand(text) {
   return null;
 }
 
-/* ==========================================
-   MAIN MESSAGE SYSTEM
-========================================== */
+/* ========== 20. AGENT TOOL SYSTEM ========== */
+
+const AGENT_TOOLS = Object.freeze({
+  time: async () => getTime(),
+  weather: async () => getWeather(),
+  news: async () => getNews(),
+  crypto: async () => getCrypto()
+});
+
+const AGENT_TOOL_NAMES = Object.freeze({
+  time: "Time",
+  weather: "Weather",
+  news: "News",
+  crypto: "Crypto"
+});
+
+/* ========== 21. AGENT REQUEST DETECTION ========== */
+
+function isAgentModeRequest(text = "") {
+  const value = String(text || "");
+
+  if (
+    /\b(?:agent(?:\s+mode)?|run\s+(?:the\s+)?agent|use\s+(?:the\s+)?agent)\b/i.test(value)
+  ) {
+    return true;
+  }
+
+  if (
+    /\b(?:briefing|research|analy[sz]e|analysis)\b/i.test(value)
+  ) {
+    return true;
+  }
+
+  return (
+    /\bplan\b/i.test(value) &&
+    /\b(?:time|weather|news|crypto|bitcoin|btc)\b/i.test(value)
+  );
+}
+
+/* ========== 22. AGENT TOOL PLANNER ========== */
+
+function parseAgentToolPlan(responseText) {
+  const text = String(responseText || "")
+    .trim()
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/, "");
+
+  const start = text.indexOf("[");
+  const end = text.lastIndexOf("]");
+
+  if (start < 0 || end < start) {
+    throw new Error("Agent plan format incorrect.");
+  }
+
+  const parsed = JSON.parse(
+    text.slice(start, end + 1)
+  );
+
+  const allowed = new Set(
+    Object.keys(AGENT_TOOLS)
+  );
+
+  return [
+    ...new Set(
+      parsed
+        .filter(item => typeof item === "string")
+        .map(item => item.trim().toLowerCase())
+        .filter(item => allowed.has(item))
+    )
+  ];
+}
+
+function fallbackAgentToolPlan(goal) {
+  const text = String(goal).toLowerCase();
+
+  const selected = [];
+
+  if (/\b(time|clock)\b/.test(text)) {
+    selected.push("time");
+  }
+
+  if (/\b(weather|temperature|forecast)\b/.test(text)) {
+    selected.push("weather");
+  }
+
+  if (/\b(news|headlines)\b/.test(text)) {
+    selected.push("news");
+  }
+
+  if (/\b(crypto|bitcoin|btc|ethereum)\b/.test(text)) {
+    selected.push("crypto");
+  }
+
+  return selected;
+}
+
+/* ========== 23. RUN AGENT ========== */
+
+async function runAgent(goal) {
+  add("Agent Mode activated.", "ai");
+
+  add("Analyzing your goal...", "ai");
+
+  const planPrompt =
+    'Select the required tools from ["time","weather","news","crypto"]. ' +
+    "Return ONLY a JSON array of tool names. " +
+    "Do not invent other tools.\nGoal: " +
+    JSON.stringify(String(goal));
+
+  let toolsToRun = [];
+
+  try {
+    const plan = await callGeminiRaw(planPrompt);
+
+    toolsToRun = parseAgentToolPlan(plan);
+
+  } catch (error) {
+    console.warn("Agent planner fallback:", error);
+
+    toolsToRun = fallbackAgentToolPlan(goal);
+  }
+
+  if (!toolsToRun.length) {
+    return await callGemini(
+      "Help me with this goal: " + goal
+    );
+  }
+
+  const results = {};
+
+  for (let i = 0; i < toolsToRun.length; i++) {
+    const tool = toolsToRun[i];
+
+    add(
+      "[" + (i + 1) + "/" + toolsToRun.length +
+      "] Running " + AGENT_TOOL_NAMES[tool] + " tool...",
+      "ai"
+    );
+
+    try {
+      results[tool] = await AGENT_TOOLS[tool]();
+
+    } catch (error) {
+      results[tool] = "Tool error: " + error.message;
+    }
+  }
+
+  add("Combining agent results...", "ai");
+
+  const summaryPrompt =
+    "User goal: " + JSON.stringify(String(goal)) +
+    "\nTool results: " + JSON.stringify(results) +
+    "\nGive a concise and useful English or Telugu summary. " +
+    "Do not claim that an action succeeded if its result says otherwise.";
+
+  return await callGemini(summaryPrompt);
+}
+
+/* ========== 24. MAIN AGENT ENGINE ========== */
+
+async function processRequest(text, image = null) {
+  if (agentMode && !image) {
+    const directResult = handleTools(text);
+
+    if (directResult !== null) {
+      return directResult;
+    }
+
+    if (isAgentModeRequest(text)) {
+      return await runAgent(text);
+    }
+  }
+
+  return await callGemini(text, image);
+}
+
+/* ========== 25. MAIN MESSAGE SYSTEM ========== */
 
 async function sendMessage(text, image = null) {
-  text = text.trim();
+  text = String(text || "").trim();
 
   if ((!text && !image) || busy) return;
 
-  if (!apiKey) {
-    addMessage(
-      "Gemini API key missing. Open Settings to connect.",
-      "ai"
-    );
+  if (!API_KEY) {
+    add("API key missing. Open Settings.", "ai");
     return;
   }
 
   busy = true;
-  sendBtn.disabled = true;
 
-  addMessage(
+  if (sendBtn) sendBtn.disabled = true;
+
+  add(
     text || "Analyze this image.",
     "user"
   );
 
-  const loading = addMessage(
+  const loading = add(
     "Processing request...",
     "ai"
   );
@@ -631,21 +924,11 @@ async function sendMessage(text, image = null) {
   updateStatus(aiStatus, "THINKING", true);
 
   try {
-    let answer = null;
+    const answer = await processRequest(text, image);
 
-    if (agentMode && !image) {
-      try {
-        answer = await executeAgentCommand(text);
-      } catch (error) {
-        answer = "Agent error: " + error.message;
-      }
+    if (loading) {
+      loading.textContent = "J.A.R.V.I.S: " + answer;
     }
-
-    if (answer === null) {
-      answer = await askGemini(text, image);
-    }
-
-    loading.textContent = "JARVIS: " + answer;
 
     speak(answer);
 
@@ -654,39 +937,42 @@ async function sendMessage(text, image = null) {
   } catch (error) {
     console.error("JARVIS ERROR:", error);
 
-    loading.textContent =
-      "JARVIS ERROR: " +
-      (error.name === "AbortError"
-        ? "Request timed out. Please try again."
-        : error.message);
+    if (loading) {
+      loading.textContent =
+        "J.A.R.V.I.S ERROR: " +
+        (error.name === "AbortError"
+          ? "Request timed out. Try again."
+          : error.message);
+    }
 
     updateStatus(aiStatus, "ERROR", false);
 
   } finally {
     busy = false;
-    sendBtn.disabled = false;
-    input.focus();
+
+    if (sendBtn) sendBtn.disabled = false;
+
+    if (input) input.focus();
   }
 }
 
-/* ==========================================
-   SEND BUTTON
-========================================== */
+/* ========== 26. SEND BUTTON ========== */
 
-form.addEventListener("submit", event => {
-  event.preventDefault();
+if (form) {
+  form.addEventListener("submit", event => {
+    event.preventDefault();
 
-  const text = input.value.trim();
+    const text = input.value.trim();
 
-  if (!text) return;
+    if (!text) return;
 
-  input.value = "";
-  sendMessage(text);
-});
+    input.value = "";
 
-/* ==========================================
-   AGENT MODE BUTTON
-========================================== */
+    sendMessage(text);
+  });
+}
+
+/* ========== 27. AGENT MODE BUTTON ========== */
 
 if (agentBtn) {
   agentBtn.addEventListener("click", () => {
@@ -696,7 +982,10 @@ if (agentBtn) {
       ? "🤖 AGENT MODE: ON"
       : "🤖 AGENT MODE: OFF";
 
-    agentBtn.classList.toggle("active", agentMode);
+    agentBtn.classList.toggle(
+      "active",
+      agentMode
+    );
 
     updateStatus(
       agentStatus,
@@ -704,24 +993,21 @@ if (agentBtn) {
       agentMode
     );
 
-    addMessage(
+    add(
       agentMode
-        ? "Agent Mode activated. Commands are ready."
+        ? "Agent Mode activated."
         : "Agent Mode disabled. Normal AI chat is active.",
       "ai"
     );
   });
 }
-
-/* ==========================================
-   VOICE INPUT
-========================================== */
+/* ========== 28. VOICE INPUT ========== */
 
 const SpeechRecognition =
   window.SpeechRecognition ||
   window.webkitSpeechRecognition;
 
-if (SpeechRecognition) {
+if (SpeechRecognition && micBtn) {
   recognition = new SpeechRecognition();
 
   recognition.lang = "en-IN";
@@ -730,176 +1016,212 @@ if (SpeechRecognition) {
 
   recognition.onstart = () => {
     micBtn.textContent = "🔴 LISTENING";
-    updateStatus(voiceStatus, "LISTENING", true);
+
+    updateStatus(
+      voiceStatus,
+      "LISTENING",
+      true
+    );
   };
 
   recognition.onresult = event => {
-    const spokenText = event.results[0][0].transcript;
+    const spokenText =
+      event.results[0][0].transcript;
 
-    input.value = spokenText;
+    if (input) input.value = spokenText;
+
+    sendMessage(spokenText);
+  };
+   recognition.onresult = event => {
+    const spokenText =
+      event.results[0][0].transcript;
+
+    if (input) input.value = spokenText;
+
     sendMessage(spokenText);
   };
 
   recognition.onerror = event => {
-    addMessage("Voice error: " + event.error, "ai");
-    updateStatus(voiceStatus, "ERROR", false);
+    add(
+      "Voice error: " + event.error,
+      "ai"
+    );
+
+    updateStatus(
+      voiceStatus,
+      "ERROR",
+      false
+    );
   };
 
   recognition.onend = () => {
     micBtn.textContent = "🎙 VOICE";
-    updateStatus(voiceStatus, "READY", true);
-  };
 
+    updateStatus(
+      voiceStatus,
+      "READY",
+      true
+    );
+  };
+   
   micBtn.addEventListener("click", () => {
     try {
       recognition.start();
+
     } catch (error) {
-      console.log("Recognition already running.");
+      console.warn("Voice already running.");
     }
   });
 
 } else {
-  micBtn.disabled = true;
-  updateStatus(voiceStatus, "UNSUPPORTED", false);
-}
-
-/* ==========================================
-   CAMERA SYSTEM
-========================================== */
-
-camBtn.addEventListener("click", () => {
-  imgInput.click();
-});
-
-imgInput.addEventListener("change", async () => {
-  const file = imgInput.files[0];
-
-  if (!file) return;
-
-  if (!file.type.startsWith("image/")) {
-    addMessage("Please select a valid image.", "ai");
-    imgInput.value = "";
-    return;
-  }
-
-  if (file.size > 5 * 1024 * 1024) {
-    addMessage(
-      "Please select an image smaller than 5 MB.",
-      "ai"
-    );
-
-    imgInput.value = "";
-    return;
-  }
-
-  try {
-    const base64 = await new Promise((resolve, reject) => {
-      const reader = new FileReader();
-
-      reader.onload = () => {
-        resolve(reader.result.split(",")[1]);
-      };
-
-      reader.onerror = () => {
-        reject(new Error("Unable to read image."));
-      };
-
-      reader.readAsDataURL(file);
-    });
-
-    await sendMessage(
-      "Analyze this image and explain what you see.",
-      {
-        mime_type: file.type,
-        data: base64
-      }
-    );
-
-  } catch (error) {
-    addMessage(
-      "Camera error: " + error.message,
-      "ai"
-    );
-
-  } finally {
-    imgInput.value = "";
-  }
-});
-
-/* ==========================================
-   CLEAR CHAT
-========================================== */
-
-clearBtn.addEventListener("click", () => {
-  if (!confirm("Do you want to clear chat history?")) {
-    return;
-  }
-
-  history = [];
-  chat.innerHTML = "";
-
-  saveMemory();
-
-  addMessage(
-    "Chat cleared. JARVIS systems ready.",
-    "ai"
-  );
-});
-
-/* ==========================================
-   SETTINGS
-========================================== */
-
-settingsBtn.addEventListener("click", () => {
-  const key = prompt(
-    "JARVIS SETTINGS\n\nEnter your Gemini API Key:",
-    apiKey
-  );
-
-  if (key && key.trim()) {
-    apiKey = key.trim();
-
-    updateStatus(aiStatus, "READY", true);
-
-    addMessage(
-      "Gemini API key updated for this session.",
-      "ai"
-    );
-  }
-});
-
-/* ==========================================
-   QUICK COMMANDS
-========================================== */
-
-document.querySelectorAll("[data-command]").forEach(button => {
-  button.addEventListener("click", () => {
-    sendMessage(button.dataset.command);
-  });
-});
-
-/* ==========================================
-   INITIALIZE JARVIS
-========================================== */
-
-function initializeJarvis() {
-  checkNetwork();
-
-  loadMemory();
+  if (micBtn) micBtn.disabled = true;
 
   updateStatus(
     voiceStatus,
-    SpeechRecognition ? "READY" : "UNSUPPORTED",
-    !!SpeechRecognition
+    "UNSUPPORTED",
+    false
+  );
+}
+
+/* ========== 29. CAMERA SYSTEM ========== */
+
+if (camBtn && imgInput) {
+  camBtn.addEventListener("click", () => {
+    imgInput.click();
+  });
+
+  imgInput.addEventListener("change", async () => {
+    const file = imgInput.files[0];
+
+    if (!file) return;
+     if (!file.type.startsWith("image/")) {
+      add("Please select a valid image.", "ai");
+      imgInput.value = "";
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      add("Image must be smaller than 5 MB.", "ai");
+      imgInput.value = "";
+      return;
+    }
+
+    try {
+      const base64 = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+
+        reader.onload = () => {
+          resolve(
+            reader.result.split(",")[1]
+          );
+        };
+
+        reader.onerror = () => {
+          reject(new Error("Image reading failed."));
+        };
+
+        reader.readAsDataURL(file);
+      });
+await sendMessage(
+        "Analyze this image and explain what you see.",
+        {
+          mime_type: file.type,
+          data: base64
+        }
+      );
+
+    } catch (error) {
+      add(
+        "Camera error: " + error.message,
+        "ai"
+      );
+
+    } finally {
+      imgInput.value = "";
+    }
+  });
+}
+
+/* ========== 30. CLEAR CHAT ========== */
+
+if (clearBtn) {
+  clearBtn.addEventListener("click", () => {
+    if (!confirm("Clear all Jarvis chat history?")) {
+      return;
+    }
+
+    MEMORY = [];
+
+    localStorage.removeItem(MEMORY_KEY);
+
+    if (chat) chat.innerHTML = "";
+     updateStatus(memoryStatus, "ACTIVE", true);
+
+    add(
+      "Chat cleared. All systems ready.",
+      "ai"
+    );
+  });
+}
+
+/* ========== 31. SETTINGS ========== */
+
+if (settingsBtn) {
+  settingsBtn.addEventListener("click", () => {
+    const key = prompt(
+      "J.A.R.V.I.S SETTINGS\n\nEnter your Gemini API Key:",
+      API_KEY
+    );
+
+    if (key && key.trim()) {
+      API_KEY = key.trim();
+
+      activeModel = "";
+
+      updateStatus(aiStatus, "READY", true);
+
+      add(
+        "API key updated for this session.",
+        "ai"
+      );
+    }
+  });
+}
+/* ========== 32. QUICK COMMANDS ========== */
+
+document.querySelectorAll("[data-command]")
+  .forEach(button => {
+    button.addEventListener("click", () => {
+      sendMessage(button.dataset.command);
+    });
+  });
+
+/* ========== 33. NETWORK STATUS ========== */
+
+checkNetwork();
+
+/* ========== 34. INITIALIZE JARVIS ========== */
+
+function initializeJarvis() {
+  loadMemory();
+
+  updateStatus(
+    agentStatus,
+    "ACTIVE",
+    true
   );
 
-  updateStatus(agentStatus, "ACTIVE", true);
-
-  if (!history.length) {
-    addMessage("Initializing systems...", "ai");
+  if (!MEMORY.length) {
+    add(
+      "Initializing systems... Welcome back, Boss.",
+      "ai"
+    );
   }
-
-  requestAPIKey();
+   requestAPIKey();
 }
 
 initializeJarvis();
+
+/* ==========================================
+   END OF J.A.R.V.I.S SCRIPT
+========================================== */
