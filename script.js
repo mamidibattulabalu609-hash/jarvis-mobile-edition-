@@ -1,25 +1,28 @@
 "use strict";
 
 /* ==========================================
-   J.A.R.V.I.S MOBILE EDITION
-   GEMINI AI + ADVANCED AGENT MODE
-   VOICE + CAMERA + MEMORY + TOOLS
+   JARVIS MOBILE EDITION
+   GEMINI AI + LIVE INTERNET + WEATHER
+   VOICE + CAMERA + MEMORY + AGENT MODE
 ========================================== */
 
 /* ========== 1. CONFIGURATION ========== */
 
 const CONFIG = {
   MODELS: [
+    "gemini-3.6-flash",
     "gemini-3.5-flash-lite",
-    "gemini-flash-latest",
-    "gemini-3.6-flash"
+    "gemini-flash-latest"
   ],
 
   API_URL:
     "https://generativelanguage.googleapis.com/v1beta/models/",
 
   MEMORY_LIMIT: 12,
-  TIMEOUT: 45000
+  TIMEOUT: 45000,
+  DEFAULT_CITY: "Vijayawada",
+  WEATHER_API: "https://api.open-meteo.com/v1/forecast",
+  GEO_API: "https://geocoding-api.open-meteo.com/v1/search"
 };
 
 /* ========== 2. HTML ELEMENTS ========== */
@@ -46,9 +49,7 @@ const agentStatus = $("agent-status");
 
 /* ========== 3. VARIABLES ========== */
 
-// API key exists only in page memory.
 let API_KEY = "";
-
 let MEMORY = [];
 let activeModel = "";
 let agentMode = true;
@@ -62,7 +63,7 @@ const MEMORY_KEY = "jarvis_memory";
 
 function requestAPIKey() {
   const key = prompt(
-    "J.A.R.V.I.S SECURITY SYSTEM\n\nEnter your Gemini API Key:"
+    "JARVIS SECURITY SYSTEM\n\nEnter your Gemini API Key:"
   );
 
   if (key && key.trim()) {
@@ -70,19 +71,12 @@ function requestAPIKey() {
 
     updateStatus(aiStatus, "READY", true);
 
-    add(
-      "Gemini API key received. AI engine ready, Boss.",
-      "ai"
-    );
+    add("Gemini connection established. Systems ready, Boss.", "ai");
   } else {
     API_KEY = "";
-
     updateStatus(aiStatus, "WAITING", false);
 
-    add(
-      "API key not entered. Open Settings to connect Gemini.",
-      "ai"
-    );
+    add("API key missing. Open Settings to connect Gemini.", "ai");
   }
 }
 
@@ -92,16 +86,13 @@ function updateStatus(element, message, success) {
   if (!element) return;
 
   element.textContent = "● " + message;
-
-  element.className = success
-    ? "ready"
-    : "waiting";
+  element.className = success ? "ready" : "waiting";
 }
 
 function checkNetwork() {
   updateStatus(
     networkStatus,
-    navigator.onLine ? "READY" : "OFFLINE",
+    navigator.onLine ? "ONLINE" : "OFFLINE",
     navigator.onLine
   );
 }
@@ -111,19 +102,17 @@ window.addEventListener("offline", checkNetwork);
 
 /* ========== 6. CHAT DISPLAY ========== */
 
-function add(text, type = "ai") {
+function add(messageText, type = "ai") {
   if (!chat) return null;
 
   const message = document.createElement("div");
-
   message.className = "message " + type;
 
   message.textContent =
-    (type === "user" ? "YOU: " : "J.A.R.V.I.S: ") +
-    String(text);
+    (type === "user" ? "YOU: " : "JARVIS: ") +
+    String(messageText);
 
   chat.appendChild(message);
-
   chat.scrollTop = chat.scrollHeight;
 
   return message;
@@ -146,18 +135,15 @@ function loadMemory() {
     }
 
     MEMORY.forEach(m => {
-      add(
-        m.text,
-        m.role === "user" ? "user" : "ai"
-      );
+      add(m.text, m.role === "user" ? "user" : "ai");
     });
 
     updateStatus(memoryStatus, "ACTIVE", true);
 
   } catch (error) {
     MEMORY = [];
-
     updateStatus(memoryStatus, "ERROR", false);
+    console.error(error);
   }
 }
 
@@ -174,39 +160,36 @@ function saveMemory() {
 
   } catch (error) {
     updateStatus(memoryStatus, "ERROR", false);
-    console.error(error);
   }
 }
 
 function remember(role, text) {
-  MEMORY.push({
-    role: role,
-    text: text
-  });
-
+  MEMORY.push({ role, text });
   saveMemory();
 }
 
 /* ========== 8. VOICE OUTPUT ========== */
 
 function speak(text) {
-  if (!window.speechSynthesis) return;
+  if (!("speechSynthesis" in window)) return;
 
-  speechSynthesis.cancel();
+  window.speechSynthesis.cancel();
 
-  const speech = new SpeechSynthesisUtterance(text);
+  const speech = new SpeechSynthesisUtterance(
+    String(text).slice(0, 4000)
+  );
 
   speech.lang = "en-IN";
   speech.rate = 1;
   speech.pitch = 1;
   speech.volume = 1;
 
-  speechSynthesis.speak(speech);
+  window.speechSynthesis.speak(speech);
 }
 
-/* ========== 9. GEMINI API REQUEST ========== */
+/* ========== 9. GEMINI API ========== */
 
-async function fetchGemini(model, contents) {
+async function fetchGemini(model, contents, useSearch = false) {
   const controller = new AbortController();
 
   const timeout = setTimeout(
@@ -215,6 +198,21 @@ async function fetchGemini(model, contents) {
   );
 
   try {
+    const body = {
+      contents,
+      generationConfig: {
+        temperature: 0.7,
+        maxOutputTokens: 1200
+      }
+    };
+
+    // Google Search grounding for live web information.
+    if (useSearch) {
+      body.tools = [
+        { googleSearch: {} }
+      ];
+    }
+
     const response = await fetch(
       CONFIG.API_URL +
       model +
@@ -222,21 +220,11 @@ async function fetchGemini(model, contents) {
       encodeURIComponent(API_KEY),
       {
         method: "POST",
-
         headers: {
           "Content-Type": "application/json"
         },
-
-        signal: controller.signal,
-
-        body: JSON.stringify({
-          contents: contents,
-
-          generationConfig: {
-            temperature: 0.7,
-            maxOutputTokens: 1200
-          }
-        })
+        body: JSON.stringify(body),
+        signal: controller.signal
       }
     );
 
@@ -244,26 +232,28 @@ async function fetchGemini(model, contents) {
 
     if (!response.ok) {
       throw new Error(
-        data.error?.message ||
-        "Gemini API request failed."
+        data.error?.message || "Gemini API request failed."
       );
     }
 
-    const answer = data.candidates?.[0]
-      ?.content?.parts
-      ?.map(part => part.text || "")
+    const candidate = data.candidates?.[0];
+
+    const answer = candidate?.content?.parts
+      ?.filter(part => part.text)
+      .map(part => part.text)
       .join("")
       .trim();
 
     if (!answer) {
-      throw new Error(
-        "Gemini returned an empty response."
-      );
+      throw new Error("Gemini returned an empty response.");
     }
 
     activeModel = model;
 
-    return answer;
+    return {
+      answer,
+      grounding: candidate?.groundingMetadata || null
+    };
 
   } finally {
     clearTimeout(timeout);
@@ -272,21 +262,12 @@ async function fetchGemini(model, contents) {
 
 /* ========== 10. MODEL FALLBACK ========== */
 
-async function callGeminiRaw(promptText) {
-  if (!API_KEY) {
-    throw new Error("Gemini API key is missing.");
-  }
-
+async function callGeminiWithContents(contents, useSearch = false) {
   let lastError;
 
   for (const model of CONFIG.MODELS) {
     try {
-      return await fetchGemini(model, [
-        {
-          role: "user",
-          parts: [{ text: promptText }]
-        }
-      ]);
+      return await fetchGemini(model, contents, useSearch);
 
     } catch (error) {
       lastError = error;
@@ -305,29 +286,61 @@ async function callGeminiRaw(promptText) {
   );
 }
 
+function extractSources(grounding) {
+  if (!grounding?.groundingChunks) return [];
+
+  const sources = [];
+
+  for (const chunk of grounding.groundingChunks) {
+    const web = chunk.web;
+
+    if (web?.uri && web?.title) {
+      if (!sources.some(s => s.uri === web.uri)) {
+        sources.push({
+          title: web.title,
+          uri: web.uri
+        });
+      }
+    }
+  }
+
+  return sources.slice(0, 5);
+}
+
+function formatSources(grounding) {
+  const sources = extractSources(grounding);
+
+  if (!sources.length) return "";
+
+  return "\n\nSOURCES:\n" +
+    sources.map((s, i) =>
+      (i + 1) + ". " + s.title + "\n" + s.uri
+    ).join("\n");
+}
+
 /* ========== 11. GEMINI CHAT BRAIN ========== */
 
-async function callGemini(promptText, image = null) {
+async function callGemini(promptText, image = null, useSearch = false) {
   if (!API_KEY) {
     throw new Error("Gemini API key is missing.");
   }
 
-  const contents = MEMORY.slice(-CONFIG.MEMORY_LIMIT)
+  const contents = MEMORY
+    .slice(-CONFIG.MEMORY_LIMIT)
     .map(m => ({
       role: m.role,
       parts: [{ text: m.text }]
     }));
 
-  const userParts = [];
-
-  userParts.push({
+  const userParts = [{
     text:
-      "You are J.A.R.V.I.S, a helpful personal AI assistant. " +
-      "Call the user Boss when appropriate. " +
-      "Answer clearly in English or Telugu according to the user's language. " +
-      "Never claim an action was completed unless it actually happened.\n\n" +
+      "You are JARVIS, a helpful personal AI assistant. " +
+      "Address the user as Boss when appropriate. " +
+      "Reply clearly in English or Telugu according to the user's language. " +
+      "Use current search information when available. " +
+      "Never invent live information or claim an action happened if it did not.\n\n" +
       (promptText || "Analyze this image.")
-  });
+  }];
 
   if (image) {
     userParts.push({
@@ -343,7 +356,20 @@ async function callGemini(promptText, image = null) {
     parts: userParts
   });
 
-  let answer = await callGeminiWithContents(contents);
+  let result;
+
+  try {
+    result = await callGeminiWithContents(contents, useSearch);
+  } catch (error) {
+    // If search grounding is unavailable, retry without it.
+    if (!useSearch) throw error;
+
+    console.warn("Search grounding unavailable:", error.message);
+
+    result = await callGeminiWithContents(contents, false);
+  }
+
+  const answer = result.answer + formatSources(result.grounding);
 
   remember("user", promptText || "Analyze this image.");
   remember("model", answer);
@@ -351,101 +377,39 @@ async function callGemini(promptText, image = null) {
   return answer;
 }
 
-async function callGeminiWithContents(contents) {
-  let lastError;
-
-  for (const model of CONFIG.MODELS) {
-    try {
-      return await fetchGemini(model, contents);
-
-    } catch (error) {
-      lastError = error;
-
-      console.warn(
-        "Trying next model:",
-        model,
-        error.message
-      );
-    }
-  }
-
-  throw new Error(
-    "Gemini connection failed: " +
-    (lastError?.message || "Unknown error")
-  );
-}
-
 /* ========== 12. TIME TOOL ========== */
 
 function getTime() {
-  return (
-    "Current time: " +
+  return "Current time: " +
     new Date().toLocaleTimeString("en-IN", {
       hour: "2-digit",
       minute: "2-digit",
       hour12: true
-    })
-  );
+    });
 }
 
 /* ========== 13. DATE TOOL ========== */
 
 function getDate() {
-  return (
-    "Today's date: " +
+  return "Today's date: " +
     new Date().toLocaleDateString("en-IN", {
       weekday: "long",
       day: "numeric",
       month: "long",
       year: "numeric"
-    })
-  );
+    });
 }
 
-/* ========== 14. WEATHER TOOL ========== */
+/* ========== 14. WEATHER DESCRIPTION ========== */
 
-async function getWeather() {
-  if (!navigator.geolocation) {
-    throw new Error("Location is not supported.");
-  }
-
-  const position = await new Promise((resolve, reject) => {
-    navigator.geolocation.getCurrentPosition(
-      resolve,
-      reject,
-      {
-        timeout: 12000,
-        enableHighAccuracy: false
-      }
-    );
-  });
-
-  const lat = position.coords.latitude;
-  const lon = position.coords.longitude;
-
-  const url =
-    "https://api.open-meteo.com/v1/forecast" +
-    "?latitude=" + lat +
-    "&longitude=" + lon +
-    "&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m" +
-    "&timezone=auto";
-
-  const response = await fetch(url);
-
-  if (!response.ok) {
-    throw new Error("Weather service unavailable.");
-  }
-
-  const data = await response.json();
-  const w = data.current;
-
+function weatherDescription(code) {
   const descriptions = {
     0: "Clear sky",
     1: "Mainly clear",
     2: "Partly cloudy",
     3: "Overcast",
     45: "Fog",
-    48: "Fog",
+    48: "Depositing fog",
     51: "Light drizzle",
     53: "Drizzle",
     55: "Heavy drizzle",
@@ -456,45 +420,105 @@ async function getWeather() {
     73: "Snow",
     75: "Heavy snow",
     80: "Rain showers",
-    81: "Rain showers",
-    82: "Heavy showers",
+    81: "Moderate rain showers",
+    82: "Heavy rain showers",
     95: "Thunderstorm",
-    96: "Thunderstorm",
-    99: "Thunderstorm"
+    96: "Thunderstorm with hail",
+    99: "Heavy thunderstorm"
   };
 
+  return descriptions[code] || "Unknown conditions";
+}
+
+/* ========== 15. CITY GEOCODING ========== */
+
+async function findCity(city) {
+  const url =
+    CONFIG.GEO_API +
+    "?name=" + encodeURIComponent(city) +
+    "&count=1&language=en&format=json";
+
+  const response = await fetch(url);
+
+  if (!response.ok) {
+    throw new Error("Location search failed.");
+  }
+
+  const data = await response.json();
+  const place = data.results?.[0];
+
+  if (!place) {
+    throw new Error("City not found: " + city);
+  }
+
+  return {
+    name: place.name,
+    country: place.country || "",
+    latitude: place.latitude,
+    longitude: place.longitude
+  };
+}
+
+/* ========== 16. LIVE WEATHER TOOL ========== */
+
+async function getWeather(city = CONFIG.DEFAULT_CITY) {
+  const place = await findCity(city);
+
+  const url =
+    CONFIG.WEATHER_API +
+    "?latitude=" + place.latitude +
+    "&longitude=" + place.longitude +
+    "&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m" +
+    "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
+    "&timezone=auto";
+
+  const response = await fetch(url);
+
+  if (!response.ok) {
+    throw new Error("Weather service unavailable.");
+  }
+
+  const data = await response.json();
+  const w = data.current;
+  const daily = data.daily;
+
+  if (!w) {
+    throw new Error("Current weather data unavailable.");
+  }
+
   return (
-    "Weather: " +
-    (descriptions[w.weather_code] || "Unknown") +
-    ". Temperature: " + w.temperature_2m + "°C." +
-    " Feels like: " + w.apparent_temperature + "°C." +
-    " Humidity: " + w.relative_humidity_2m + "%." +
-    " Wind: " + w.wind_speed_10m + " km/h."
+    "LIVE WEATHER REPORT\n\n" +
+    "Location: " + place.name + ", " + place.country + "\n" +
+    "Condition: " + weatherDescription(w.weather_code) + "\n" +
+    "Temperature: " + w.temperature_2m + "°C\n" +
+    "Feels like: " + w.apparent_temperature + "°C\n" +
+    "Humidity: " + w.relative_humidity_2m + "%\n" +
+    "Wind speed: " + w.wind_speed_10m + " km/h\n" +
+    "Today's maximum: " + daily.temperature_2m_max[0] + "°C\n" +
+    "Today's minimum: " + daily.temperature_2m_min[0] + "°C\n" +
+    "Rain probability: " +
+    daily.precipitation_probability_max[0] + "%\n\n" +
+    "Updated: " + w.time
   );
 }
 
-/* ========== 15. NEWS TOOL ========== */
+/* ========== 17. NEWS TOOL ========== */
 
 function getNews() {
   const url =
-    "https://news.google.com/search?q=" +
-    encodeURIComponent("latest news") +
-    "&hl=en-IN&gl=IN&ceid=IN:en";
+    "https://news.google.com/?hl=en-IN&gl=IN&ceid=IN:en";
 
-  window.open(
-    url,
-    "_blank",
-    "noopener,noreferrer"
-  );
+  window.open(url, "_blank", "noopener,noreferrer");
 
-  return "Opening the latest news on Google News, Boss.";
+  return "Opening Google News, Boss.";
 }
 
-/* ========== 16. CRYPTO TOOL ========== */
+/* ========== 18. CRYPTO TOOL ========== */
 
 async function getCrypto() {
   const response = await fetch(
-    "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum&vs_currencies=usd,inr"
+    "https://api.coingecko.com/api/v3/simple/price" +
+    "?ids=bitcoin,ethereum&vs_currencies=usd,inr"
   );
 
   if (!response.ok) {
@@ -504,7 +528,7 @@ async function getCrypto() {
   const data = await response.json();
 
   return (
-    "Crypto prices:\n" +
+    "CRYPTO PRICES\n\n" +
     "Bitcoin: $" + data.bitcoin.usd +
     " / ₹" + data.bitcoin.inr + "\n" +
     "Ethereum: $" + data.ethereum.usd +
@@ -512,7 +536,7 @@ async function getCrypto() {
   );
 }
 
-/* ========== 17. ALARM TOOL ========== */
+/* ========== 19. ALARM TOOL ========== */
 
 function setAlarm(text) {
   const match = text.match(
@@ -538,41 +562,32 @@ function setAlarm(text) {
   if (period === "pm" && hours < 12) hours += 12;
   if (period === "am" && hours === 12) hours = 0;
 
-  const now = new Date();
   const target = new Date();
-
   target.setHours(hours, minutes, 0, 0);
 
-  if (target <= now) {
+  if (target <= new Date()) {
     target.setDate(target.getDate() + 1);
   }
 
-  if (alarmTimer) {
-    clearTimeout(alarmTimer);
-  }
-
-  const delay = target.getTime() - now.getTime();
+  if (alarmTimer) clearTimeout(alarmTimer);
 
   alarmTimer = setTimeout(() => {
-    add("ALARM! Your scheduled time has arrived.", "ai");
+    add("Your scheduled alarm has arrived.", "ai");
     speak("Boss, your scheduled alarm has arrived.");
     alert("JARVIS ALARM!");
-
     alarmTimer = null;
-  }, delay);
+  }, target.getTime() - Date.now());
 
-  return (
-    "Alarm scheduled for " +
+  return "Alarm scheduled for " +
     target.toLocaleTimeString("en-IN", {
       hour: "2-digit",
       minute: "2-digit",
       hour12: true
     }) +
-    ". Keep the Jarvis page active."
-  );
+    ". Keep this page open for the alarm.";
 }
 
-/* ========== 18. WEBSITE TOOLS ========== */
+/* ========== 20. WEBSITE TOOL ========== */
 
 function openWebsite(url, title) {
   const opened = window.open(
@@ -586,9 +601,29 @@ function openWebsite(url, title) {
     : "Browser blocked the new tab. Allow pop-ups.";
 }
 
-/* ========== 19. SEARCH TOOLS ========== */
+/* ========== 21. INTERNET SEARCH ========== */
 
-function handleTools(text) {
+function needsLiveSearch(text) {
+  return /\b(latest|today|currently|current news|live news|recent|right now|latest news|search internet|search web|internet search|web search|who won|stock price|current price|breaking news)\b/i.test(text);
+}
+
+function isWeatherRequest(text) {
+  return /\b(weather|temperature|forecast|rain probability|will it rain)\b/i.test(text);
+}
+
+function getWeatherCity(text) {
+  const match = text.match(
+    /\b(?:weather|temperature|forecast)\s+(?:in|at|for|of)\s+(.+?)(?:[?.!,]|$)/i
+  );
+
+  return match
+    ? match[1].trim()
+    : CONFIG.DEFAULT_CITY;
+}
+
+/* ========== 22. DIRECT COMMANDS ========== */
+
+async function handleTools(text) {
   const t = text.toLowerCase().trim();
 
   if (
@@ -604,15 +639,22 @@ function handleTools(text) {
     return getDate();
   }
 
-  if (
-    /^(?:please\s+)?(?:open\s+youtube|youtube\s+open|youtube)(?:\s+please)?[.!?]*$/i.test(text)
-  ) {
-    return openWebsite("https://youtube.com", "YouTube");
+  if (isWeatherRequest(t)) {
+    return await getWeather(getWeatherCity(text));
   }
 
   if (
-    /^(?:please\s+)?(?:open\s+google|google\s+open|google)(?:\s+please)?[.!?]*$/i.test(text)
+    /\bset\s+(?:an?\s+)?alarm\b/i.test(text) ||
+    /\bcreate\s+(?:an?\s+)?alarm\b/i.test(text)
   ) {
+    return setAlarm(text);
+  }
+
+  if (/^(?:open|launch)\s+youtube$/i.test(text)) {
+    return openWebsite("https://youtube.com", "YouTube");
+  }
+
+  if (/^(?:open|launch)\s+google$/i.test(text)) {
     return openWebsite("https://google.com", "Google");
   }
 
@@ -637,28 +679,18 @@ function handleTools(text) {
     );
   }
 
-  const urlCommand = text.match(
-    /^\s*(?:open|visit|go to)\s+(https?:\/\/\S+)\s*$/i
-  );
-
-  if (urlCommand) {
+  if (/^(?:open|visit|go to)\s+https?:\/\/\S+$/i.test(text)) {
     try {
-      const destination = new URL(urlCommand[1]);
+      const url = new URL(text.match(/https?:\/\/\S+/i)[0]);
 
-      if (
-        destination.protocol !== "https:" &&
-        destination.protocol !== "http:"
-      ) {
-        return "Only HTTP and HTTPS links can be opened.";
+      if (!["https:", "http:"].includes(url.protocol)) {
+        return "Only HTTP and HTTPS links are allowed.";
       }
 
-      return openWebsite(
-        destination.href,
-        destination.hostname
-      );
+      return openWebsite(url.href, url.hostname);
 
     } catch (error) {
-      return "That link does not look valid.";
+      return "Invalid website address.";
     }
   }
 
@@ -667,232 +699,100 @@ function handleTools(text) {
   );
 
   if (googleSearch) {
-    const query = googleSearch[1].trim();
-
     return openWebsite(
       "https://www.google.com/search?q=" +
-      encodeURIComponent(query),
+      encodeURIComponent(googleSearch[1]),
       "Google search"
     );
   }
 
-  const playMatch = text.match(
-    /^\s*play\s+(.+?)\s*$/i
+  const videoQuery = text.match(
+    /^\s*(?:play|youtube(?:\s+search)?|search\s+(?:on\s+)?youtube)(?:\s+for)?\s+(.+?)\s*$/i
   );
-
-  const youtubeMatch = text.match(
-    /^\s*youtube(?:\s+search)?(?:\s+for)?\s+(.+?)\s*$/i
-  );
-
-  const searchYoutubeMatch = text.match(
-    /^\s*search\s+(?:on\s+)?youtube(?:\s+for)?\s+(.+?)\s*$/i
-  );
-
-  const videoQuery = (
-    playMatch ||
-    youtubeMatch ||
-    searchYoutubeMatch
-  )?.[1]?.trim();
 
   if (videoQuery) {
     return openWebsite(
       "https://www.youtube.com/results?search_query=" +
-      encodeURIComponent(videoQuery),
+      encodeURIComponent(videoQuery[1]),
       "YouTube search"
-    );
-  }
-
-  const searchMatch = text.match(
-    /^\s*(?:search|look up)\s+(?:for\s+)?(.+?)\s*$/i
-  );
-
-  if (searchMatch) {
-    const query = searchMatch[1].trim();
-
-    return openWebsite(
-      "https://www.google.com/search?q=" +
-      encodeURIComponent(query),
-      "Google search"
     );
   }
 
   return null;
 }
 
-/* ========== 20. AGENT TOOL SYSTEM ========== */
+/* ========== 23. AGENT TOOLS ========== */
 
 const AGENT_TOOLS = Object.freeze({
   time: async () => getTime(),
-  weather: async () => getWeather(),
+  date: async () => getDate(),
+  weather: async () => getWeather(CONFIG.DEFAULT_CITY),
   news: async () => getNews(),
   crypto: async () => getCrypto()
 });
 
-const AGENT_TOOL_NAMES = Object.freeze({
-  time: "Time",
-  weather: "Weather",
-  news: "News",
-  crypto: "Crypto"
-});
-
-/* ========== 21. AGENT REQUEST DETECTION ========== */
-
-function isAgentModeRequest(text = "") {
-  const value = String(text || "");
-
-  if (
-    /\b(?:agent(?:\s+mode)?|run\s+(?:the\s+)?agent|use\s+(?:the\s+)?agent)\b/i.test(value)
-  ) {
-    return true;
-  }
-
-  if (
-    /\b(?:briefing|research|analy[sz]e|analysis)\b/i.test(value)
-  ) {
-    return true;
-  }
-
-  return (
-    /\bplan\b/i.test(value) &&
-    /\b(?:time|weather|news|crypto|bitcoin|btc)\b/i.test(value)
-  );
-}
-
-/* ========== 22. AGENT TOOL PLANNER ========== */
-
-function parseAgentToolPlan(responseText) {
-  const text = String(responseText || "")
-    .trim()
-    .replace(/^```(?:json)?\s*/i, "")
-    .replace(/\s*```$/, "");
-
-  const start = text.indexOf("[");
-  const end = text.lastIndexOf("]");
-
-  if (start < 0 || end < start) {
-    throw new Error("Agent plan format incorrect.");
-  }
-
-  const parsed = JSON.parse(
-    text.slice(start, end + 1)
-  );
-
-  const allowed = new Set(
-    Object.keys(AGENT_TOOLS)
-  );
-
-  return [
-    ...new Set(
-      parsed
-        .filter(item => typeof item === "string")
-        .map(item => item.trim().toLowerCase())
-        .filter(item => allowed.has(item))
-    )
-  ];
-}
-
 function fallbackAgentToolPlan(goal) {
-  const text = String(goal).toLowerCase();
-
+  const t = goal.toLowerCase();
   const selected = [];
 
-  if (/\b(time|clock)\b/.test(text)) {
-    selected.push("time");
-  }
-
-  if (/\b(weather|temperature|forecast)\b/.test(text)) {
-    selected.push("weather");
-  }
-
-  if (/\b(news|headlines)\b/.test(text)) {
-    selected.push("news");
-  }
-
-  if (/\b(crypto|bitcoin|btc|ethereum)\b/.test(text)) {
-    selected.push("crypto");
-  }
+  if (/\b(time|clock)\b/.test(t)) selected.push("time");
+  if (/\b(date|day)\b/.test(t)) selected.push("date");
+  if (/\b(weather|temperature|forecast)\b/.test(t)) selected.push("weather");
+  if (/\b(news|headlines)\b/.test(t)) selected.push("news");
+  if (/\b(crypto|bitcoin|btc|ethereum)\b/.test(t)) selected.push("crypto");
 
   return selected;
 }
 
-/* ========== 23. RUN AGENT ========== */
-
 async function runAgent(goal) {
   add("Agent Mode activated.", "ai");
+  add("Analyzing your request...", "ai");
 
-  add("Analyzing your goal...", "ai");
-
-  const planPrompt =
-    'Select the required tools from ["time","weather","news","crypto"]. ' +
-    "Return ONLY a JSON array of tool names. " +
-    "Do not invent other tools.\nGoal: " +
-    JSON.stringify(String(goal));
-
-  let toolsToRun = [];
-
-  try {
-    const plan = await callGeminiRaw(planPrompt);
-
-    toolsToRun = parseAgentToolPlan(plan);
-
-  } catch (error) {
-    console.warn("Agent planner fallback:", error);
-
-    toolsToRun = fallbackAgentToolPlan(goal);
-  }
+  const toolsToRun = fallbackAgentToolPlan(goal);
 
   if (!toolsToRun.length) {
-    return await callGemini(
-      "Help me with this goal: " + goal
-    );
+    return await callGemini(goal, null, needsLiveSearch(goal));
   }
 
   const results = {};
 
-  for (let i = 0; i < toolsToRun.length; i++) {
-    const tool = toolsToRun[i];
-
-    add(
-      "[" + (i + 1) + "/" + toolsToRun.length +
-      "] Running " + AGENT_TOOL_NAMES[tool] + " tool...",
-      "ai"
-    );
+  for (const tool of toolsToRun) {
+    add("Running " + tool.toUpperCase() + " tool...", "ai");
 
     try {
       results[tool] = await AGENT_TOOLS[tool]();
-
     } catch (error) {
       results[tool] = "Tool error: " + error.message;
     }
   }
 
-  add("Combining agent results...", "ai");
-
-  const summaryPrompt =
-    "User goal: " + JSON.stringify(String(goal)) +
-    "\nTool results: " + JSON.stringify(results) +
-    "\nGive a concise and useful English or Telugu summary. " +
-    "Do not claim that an action succeeded if its result says otherwise.";
-
-  return await callGemini(summaryPrompt);
+  return await callGemini(
+    "User request: " + goal +
+    "\nActual tool results: " + JSON.stringify(results) +
+    "\nSummarize these results clearly. Do not invent information."
+  );
 }
 
 /* ========== 24. MAIN AGENT ENGINE ========== */
 
 async function processRequest(text, image = null) {
   if (agentMode && !image) {
-    const directResult = handleTools(text);
+    const directResult = await handleTools(text);
 
     if (directResult !== null) {
       return directResult;
     }
 
-    if (isAgentModeRequest(text)) {
+    if (/\b(agent mode|run agent|use agent|briefing)\b/i.test(text)) {
       return await runAgent(text);
     }
   }
 
-  return await callGemini(text, image);
+  return await callGemini(
+    text,
+    image,
+    needsLiveSearch(text)
+  );
 }
 
 /* ========== 25. MAIN MESSAGE SYSTEM ========== */
@@ -903,7 +803,7 @@ async function sendMessage(text, image = null) {
   if ((!text && !image) || busy) return;
 
   if (!API_KEY) {
-    add("API key missing. Open Settings.", "ai");
+    add("API key missing. Open Settings to connect Gemini.", "ai");
     return;
   }
 
@@ -911,15 +811,9 @@ async function sendMessage(text, image = null) {
 
   if (sendBtn) sendBtn.disabled = true;
 
-  add(
-    text || "Analyze this image.",
-    "user"
-  );
+  add(text || "Analyze this image.", "user");
 
-  const loading = add(
-    "Processing request...",
-    "ai"
-  );
+  const loading = add("Processing request...", "ai");
 
   updateStatus(aiStatus, "THINKING", true);
 
@@ -927,11 +821,10 @@ async function sendMessage(text, image = null) {
     const answer = await processRequest(text, image);
 
     if (loading) {
-      loading.textContent = "J.A.R.V.I.S: " + answer;
+      loading.textContent = "JARVIS: " + answer;
     }
 
     speak(answer);
-
     updateStatus(aiStatus, "READY", true);
 
   } catch (error) {
@@ -939,7 +832,7 @@ async function sendMessage(text, image = null) {
 
     if (loading) {
       loading.textContent =
-        "J.A.R.V.I.S ERROR: " +
+        "JARVIS ERROR: " +
         (error.name === "AbortError"
           ? "Request timed out. Try again."
           : error.message);
@@ -951,7 +844,6 @@ async function sendMessage(text, image = null) {
     busy = false;
 
     if (sendBtn) sendBtn.disabled = false;
-
     if (input) input.focus();
   }
 }
@@ -962,12 +854,11 @@ if (form) {
   form.addEventListener("submit", event => {
     event.preventDefault();
 
-    const text = input.value.trim();
+    const text = input?.value.trim();
 
     if (!text) return;
 
     input.value = "";
-
     sendMessage(text);
   });
 }
@@ -982,10 +873,7 @@ if (agentBtn) {
       ? "🤖 AGENT MODE: ON"
       : "🤖 AGENT MODE: OFF";
 
-    agentBtn.classList.toggle(
-      "active",
-      agentMode
-    );
+    agentBtn.classList.toggle("active", agentMode);
 
     updateStatus(
       agentStatus,
@@ -996,11 +884,12 @@ if (agentBtn) {
     add(
       agentMode
         ? "Agent Mode activated."
-        : "Agent Mode disabled. Normal AI chat is active.",
+        : "Agent Mode disabled.",
       "ai"
     );
   });
 }
+
 /* ========== 28. VOICE INPUT ========== */
 
 const SpeechRecognition =
@@ -1013,28 +902,15 @@ if (SpeechRecognition && micBtn) {
   recognition.lang = "en-IN";
   recognition.continuous = false;
   recognition.interimResults = false;
-
-  recognition.onstart = () => {
+   recognition.onstart = () => {
     micBtn.textContent = "🔴 LISTENING";
-
-    updateStatus(
-      voiceStatus,
-      "LISTENING",
-      true
-    );
+    updateStatus(voiceStatus, "LISTENING", true);
   };
 
+  // One result handler only.
   recognition.onresult = event => {
     const spokenText =
-      event.results[0][0].transcript;
-
-    if (input) input.value = spokenText;
-
-    sendMessage(spokenText);
-  };
-   recognition.onresult = event => {
-    const spokenText =
-      event.results[0][0].transcript;
+      event.results[0][0].transcript.trim();
 
     if (input) input.value = spokenText;
 
@@ -1042,45 +918,25 @@ if (SpeechRecognition && micBtn) {
   };
 
   recognition.onerror = event => {
-    add(
-      "Voice error: " + event.error,
-      "ai"
-    );
-
-    updateStatus(
-      voiceStatus,
-      "ERROR",
-      false
-    );
+    add("Voice error: " + event.error, "ai");
+    updateStatus(voiceStatus, "ERROR", false);
   };
 
   recognition.onend = () => {
     micBtn.textContent = "🎙 VOICE";
-
-    updateStatus(
-      voiceStatus,
-      "READY",
-      true
-    );
+    updateStatus(voiceStatus, "READY", true);
   };
-   
+
   micBtn.addEventListener("click", () => {
     try {
       recognition.start();
-
     } catch (error) {
-      console.warn("Voice already running.");
+      console.warn("Voice recognition already running.");
     }
   });
-
-} else {
+   } else {
   if (micBtn) micBtn.disabled = true;
-
-  updateStatus(
-    voiceStatus,
-    "UNSUPPORTED",
-    false
-  );
+  updateStatus(voiceStatus, "UNSUPPORTED", false);
 }
 
 /* ========== 29. CAMERA SYSTEM ========== */
@@ -1091,10 +947,11 @@ if (camBtn && imgInput) {
   });
 
   imgInput.addEventListener("change", async () => {
-    const file = imgInput.files[0];
+    const file = imgInput.files?.[0];
 
     if (!file) return;
-     if (!file.type.startsWith("image/")) {
+
+    if (!file.type.startsWith("image/")) {
       add("Please select a valid image.", "ai");
       imgInput.value = "";
       return;
@@ -1105,15 +962,20 @@ if (camBtn && imgInput) {
       imgInput.value = "";
       return;
     }
-
-    try {
+     try {
       const base64 = await new Promise((resolve, reject) => {
         const reader = new FileReader();
 
         reader.onload = () => {
-          resolve(
-            reader.result.split(",")[1]
-          );
+          const result = String(reader.result);
+          const comma = result.indexOf(",");
+
+          if (comma < 0) {
+            reject(new Error("Invalid image data."));
+            return;
+          }
+
+          resolve(result.slice(comma + 1));
         };
 
         reader.onerror = () => {
@@ -1122,19 +984,16 @@ if (camBtn && imgInput) {
 
         reader.readAsDataURL(file);
       });
-await sendMessage(
+
+      await sendMessage(
         "Analyze this image and explain what you see.",
         {
           mime_type: file.type,
           data: base64
         }
       );
-
-    } catch (error) {
-      add(
-        "Camera error: " + error.message,
-        "ai"
-      );
+        } catch (error) {
+      add("Camera error: " + error.message, "ai");
 
     } finally {
       imgInput.value = "";
@@ -1146,47 +1005,37 @@ await sendMessage(
 
 if (clearBtn) {
   clearBtn.addEventListener("click", () => {
-    if (!confirm("Clear all Jarvis chat history?")) {
-      return;
-    }
+    if (!confirm("Clear all Jarvis chat history?")) return;
 
     MEMORY = [];
-
     localStorage.removeItem(MEMORY_KEY);
 
     if (chat) chat.innerHTML = "";
-     updateStatus(memoryStatus, "ACTIVE", true);
 
-    add(
-      "Chat cleared. All systems ready.",
-      "ai"
-    );
+    updateStatus(memoryStatus, "ACTIVE", true);
+
+    add("Chat cleared. Systems ready.", "ai");
   });
 }
 
 /* ========== 31. SETTINGS ========== */
-
 if (settingsBtn) {
   settingsBtn.addEventListener("click", () => {
     const key = prompt(
-      "J.A.R.V.I.S SETTINGS\n\nEnter your Gemini API Key:",
+      "JARVIS SETTINGS\n\nEnter your Gemini API Key:",
       API_KEY
     );
 
     if (key && key.trim()) {
       API_KEY = key.trim();
-
       activeModel = "";
 
       updateStatus(aiStatus, "READY", true);
-
-      add(
-        "API key updated for this session.",
-        "ai"
-      );
+      add("API key updated for this session.", "ai");
     }
   });
 }
+
 /* ========== 32. QUICK COMMANDS ========== */
 
 document.querySelectorAll("[data-command]")
@@ -1195,33 +1044,26 @@ document.querySelectorAll("[data-command]")
       sendMessage(button.dataset.command);
     });
   });
-
 /* ========== 33. NETWORK STATUS ========== */
 
 checkNetwork();
 
-/* ========== 34. INITIALIZE JARVIS ========== */
+/* ========== 34. INITIALIZATION ========== */
 
 function initializeJarvis() {
   loadMemory();
 
-  updateStatus(
-    agentStatus,
-    "ACTIVE",
-    true
-  );
+  updateStatus(agentStatus, "ACTIVE", true);
 
   if (!MEMORY.length) {
-    add(
-      "Initializing systems... Welcome back, Boss.",
-      "ai"
-    );
+    add("Initializing systems... Welcome back, Boss.", "ai");
   }
-   requestAPIKey();
+
+  requestAPIKey();
 }
 
 initializeJarvis();
 
 /* ==========================================
-   END OF J.A.R.V.I.S SCRIPT
+   END OF JARVIS MOBILE EDITION
 ========================================== */
