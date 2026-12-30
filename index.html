@@ -4,22 +4,25 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#00090b">
-  <title>JARVIS - AI Assistant</title>
-
+  <title>Jarvis - Personal AI Assistant</title>
   <link rel="stylesheet" href="style.css">
-
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
-
 <body>
 
 <div class="app">
 
-  <!-- HEADER -->
   <header class="header">
     <div class="logo">
       <h1>JARVIS</h1>
       <p>PERSONAL AI ASSISTANT</p>
+    </div>
+
+    <div class="core-orb">
+      <div class="orb-ring orb-ring-one"></div>
+      <div class="orb-ring orb-ring-two"></div>
+      <div class="orb-ring orb-ring-three"></div>
+      <div class="orb-center"><span>J</span></div>
     </div>
 
     <div class="core-status">
@@ -28,9 +31,7 @@
     </div>
   </header>
 
-  <!-- SYSTEM STATUS -->
   <section class="status-panel">
-
     <h2>SYSTEM STATUS</h2>
 
     <div class="status-row">
@@ -57,64 +58,35 @@
       <span>AGENT MODE</span>
       <strong id="agent-status" class="ready">● ACTIVE</strong>
     </div>
-
   </section>
 
-  <!-- TERMINAL -->
   <section class="terminal-section">
-
     <h2>JARVIS TERMINAL</h2>
-
     <div id="chat" class="chat">
-      <div class="message ai">
-        JARVIS: Initializing systems...
-      </div>
+      <div class="message ai">JARVIS: Initializing systems...</div>
     </div>
-
   </section>
 
-  <!-- INPUT -->
   <form id="chat-form" class="input-area">
-
     <input
       type="text"
       id="msg"
       placeholder="Hello Jarvis..."
       autocomplete="off"
     >
-
-    <button type="submit" id="send">
-      SEND
-    </button>
-
+    <button type="submit" id="send">SEND</button>
   </form>
 
-  <!-- MAIN CONTROLS -->
   <section class="controls">
-
-    <button id="mic-btn" class="control-btn">
-      🎙 VOICE
-    </button>
-
-    <button id="cam-btn" class="control-btn">
-      📷 CAMERA
-    </button>
-
-    <button id="clear-btn" class="control-btn">
-      CLEAR CHAT
-    </button>
-
-    <button id="settings-btn" class="control-btn">
-      ⚙ SETTINGS
-    </button>
-
+    <button id="mic-btn" class="control-btn">🎙 VOICE</button>
+    <button id="cam-btn" class="control-btn">📷 CAMERA</button>
+    <button id="clear-btn" class="control-btn">CLEAR CHAT</button>
+    <button id="settings-btn" class="control-btn">⚙ SETTINGS</button>
     <button id="agent-btn" class="control-btn agent-btn active">
       🤖 AGENT MODE: ON
     </button>
-
   </section>
 
-  <!-- CAMERA INPUT -->
   <input
     type="file"
     id="img-input"
@@ -123,42 +95,19 @@
     hidden
   >
 
-  <!-- QUICK COMMANDS -->
   <section class="extra-panel">
-
     <h2>QUICK COMMANDS</h2>
 
     <div class="quick-buttons">
-
-      <button data-command="What is the current time?">
-        🕒 TIME
-      </button>
-
-      <button data-command="What is today's date?">
-        📅 DATE
-      </button>
-
-      <button data-command="Tell me the weather">
-        🌤 WEATHER
-      </button>
-
-      <button data-command="Play music">
-        🎵 MUSIC
-      </button>
-
-      <button data-command="Open YouTube">
-        ▶ YOUTUBE
-      </button>
-
-      <button data-command="Open Google Maps">
-        📍 MAPS
-      </button>
-
+      <button data-command="What is the current time?">🕒 TIME</button>
+      <button data-command="What is today's date?">📅 DATE</button>
+      <button data-command="Tell me the weather">🌤 WEATHER</button>
+      <button data-command="Play music">🎵 MUSIC</button>
+      <button data-command="Open YouTube">▶ YOUTUBE</button>
+      <button data-command="Open Google Maps">📍 MAPS</button>
     </div>
-
   </section>
 
-  <!-- FOOTER -->
   <footer>
     JARVIS MOBILE EDITION
     <p>POWERED BY GEMINI AI</p>
@@ -167,6 +116,5 @@
 </div>
 
 <script src="script.js" defer></script>
-
 </body>
 </html>
