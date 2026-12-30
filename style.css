@@ -1,4 +1,3 @@
-
 @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800&display=swap');
 
 * {
@@ -28,8 +27,6 @@ body {
   margin: auto;
   padding: 25px;
 }
-
-/* HEADER */
 
 .header {
   text-align: center;
@@ -71,8 +68,6 @@ body {
   }
 }
 
-/* PANELS */
-
 .status-panel,
 .chat,
 .extra-panel {
@@ -84,7 +79,7 @@ body {
 
 .status-panel {
   padding: 28px;
-  margin-bottom: 45px;
+  margin-bottom: 35px;
 }
 
 h2 {
@@ -94,20 +89,18 @@ h2 {
   text-shadow: 0 0 8px var(--cyan);
 }
 
-/* STATUS */
-
 .status-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 10px;
-  padding: 22px 0;
+  padding: 18px 0;
   border-bottom: 1px solid rgba(0, 255, 255, 0.12);
-  font-size: 15px;
+  font-size: 14px;
 }
 
 .status-row strong {
-  font-size: 13px;
+  font-size: 12px;
   white-space: nowrap;
 }
 
@@ -115,15 +108,10 @@ h2 {
   color: var(--green);
 }
 
-.waiting {
-  color: var(--red);
-}
-
+.waiting,
 .error {
   color: var(--red);
 }
-
-/* TERMINAL */
 
 .terminal-section {
   margin-bottom: 25px;
@@ -131,7 +119,7 @@ h2 {
 
 .chat {
   height: 455px;
-  padding: 22px;
+  padding: 18px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -141,10 +129,10 @@ h2 {
 }
 
 .message {
-  padding: 17px;
+  padding: 15px;
   border-radius: 8px;
   line-height: 1.7;
-  font-size: 14px;
+  font-size: 13px;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
@@ -160,28 +148,22 @@ h2 {
   color: white;
 }
 
-.message a {
-  color: var(--cyan);
-}
-
-/* INPUT */
-
 .input-area {
   display: flex;
-  gap: 12px;
-  margin-bottom: 28px;
+  gap: 10px;
+  margin-bottom: 25px;
 }
 
 #msg {
   flex: 1;
   min-width: 0;
-  padding: 22px;
+  padding: 18px;
   background: transparent;
   border: 1px solid var(--cyan);
   border-radius: 10px;
   color: white;
   font-family: inherit;
-  font-size: 15px;
+  font-size: 14px;
   outline: none;
 }
 
@@ -190,7 +172,7 @@ h2 {
 }
 
 #send {
-  width: 100px;
+  width: 90px;
   border: none;
   border-radius: 10px;
   background: var(--cyan);
@@ -206,22 +188,20 @@ h2 {
   cursor: not-allowed;
 }
 
-/* BUTTONS */
-
 .controls {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 18px;
+  gap: 14px;
 }
 
 .control-btn {
-  padding: 24px 8px;
+  padding: 20px 8px;
   background: rgba(0, 255, 255, 0.06);
   border: 1px solid var(--cyan);
   border-radius: 10px;
   color: var(--cyan);
   font-family: inherit;
-  font-size: 14px;
+  font-size: 12px;
   font-weight: bold;
   cursor: pointer;
   transition: 0.2s;
@@ -244,11 +224,9 @@ h2 {
   box-shadow: 0 0 15px rgba(0, 255, 100, 0.2);
 }
 
-/* QUICK COMMANDS */
-
 .extra-panel {
   margin-top: 28px;
-  padding: 24px;
+  padding: 22px;
 }
 
 .quick-buttons {
@@ -258,13 +236,13 @@ h2 {
 }
 
 .quick-buttons button {
-  padding: 18px 5px;
+  padding: 17px 5px;
   background: rgba(0, 255, 255, 0.06);
   border: 1px solid var(--cyan);
   border-radius: 9px;
   color: var(--cyan);
   font-family: inherit;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: bold;
   cursor: pointer;
 }
@@ -273,8 +251,6 @@ h2 {
   background: var(--cyan);
   color: black;
 }
-
-/* FOOTER */
 
 footer {
   text-align: center;
@@ -289,8 +265,6 @@ footer p {
   font-size: 9px;
 }
 
-/* SCROLLBAR */
-
 .chat::-webkit-scrollbar {
   width: 5px;
 }
@@ -300,15 +274,86 @@ footer p {
   border-radius: 10px;
 }
 
-/* MOBILE */
+/* JARVIS CORE */
 
-button {
-  -webkit-tap-highlight-color: transparent;
+.core-orb {
+  position: relative;
+  width: 154px;
+  height: 154px;
+  margin: 22px auto 8px;
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(0 0 12px rgba(0, 255, 255, .45));
+}
+
+.orb-ring {
+  position: absolute;
+  inset: 8px;
+  border: 1px solid rgba(0, 255, 255, .75);
+  border-radius: 50%;
+  box-shadow: inset 0 0 16px rgba(0, 255, 255, .12),
+              0 0 14px rgba(0, 255, 255, .15);
+}
+
+.orb-ring-one {
+  animation: orb-spin 7s linear infinite;
+  border-style: dashed;
+}
+
+.orb-ring-two {
+  inset: 19px;
+  border-color: rgba(0, 255, 102, .75);
+  border-left-width: 3px;
+  animation: orb-spin-reverse 5s linear infinite;
+}
+
+.orb-ring-three {
+  inset: 31px;
+  border-color: rgba(0, 255, 255, .45);
+  border-top-width: 3px;
+  animation: orb-spin 3.5s linear infinite;
+}
+
+.orb-center {
+  width: 70px;
+  height: 70px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--cyan);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(0,255,255,.28), rgba(0,20,25,.95) 68%);
+  box-shadow: 0 0 22px rgba(0,255,255,.55),
+              inset 0 0 18px rgba(0,255,255,.3);
+}
+
+.orb-center span {
+  font-size: 32px;
+  font-weight: 800;
+  text-shadow: 0 0 12px var(--cyan);
+}
+
+@keyframes orb-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes orb-spin-reverse {
+  to { transform: rotate(-360deg); }
+}
+
+button,
+input {
+  touch-action: manipulation;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
 }
 
 @media (max-width: 480px) {
   .app {
-    padding: 20px 25px 30px;
+    padding: 20px 16px 30px;
   }
 
   .header h1 {
@@ -316,22 +361,32 @@ button {
   }
 
   .status-panel {
-    padding: 28px;
+    padding: 22px;
   }
 
   .status-row {
-    font-size: 13px;
+    font-size: 12px;
   }
 
   .chat {
-    height: 455px;
+    height: 430px;
+    padding: 14px;
   }
 
   h2 {
-    font-size: 20px;
+    font-size: 18px;
   }
 
   .control-btn {
-    padding: 24px 5px;
+    padding: 18px 5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
